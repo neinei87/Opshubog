@@ -62,6 +62,14 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* v2.6 Pipelines & Widgets / Cold Storage Vault (inlined, no CDN) */
+    .ops-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-start;justify-content:space-between;padding:.65rem .75rem;border:1px solid rgba(51,65,85,.8);border-radius:.75rem;background:rgba(2,6,23,.55)}
+    .ops-badge{font-family:ui-monospace,monospace;font-size:10px;padding:.15rem .5rem;border-radius:9999px;border:1px solid rgba(245,158,11,.5);color:#fcd34d;background:rgba(245,158,11,.12);white-space:nowrap}
+    .ops-badge-ok{border-color:rgba(16,185,129,.5);color:#6ee7b7;background:rgba(16,185,129,.12)}
+    .ops-badge-info{border-color:rgba(34,211,238,.45);color:#67e8f9;background:rgba(34,211,238,.1)}
+    .ops-btn{min-height:44px;padding:.6rem .9rem;border-radius:.75rem;border:1px solid rgba(51,65,85,.9);background:#1e293b;color:#e2e8f0;font-size:.8rem;font-weight:600;cursor:pointer}
+    .ops-btn-primary{background:#065f46;border-color:rgba(16,185,129,.6);color:#ecfdf5}
     :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
       .pulse-dot { animation: none; }
@@ -90,7 +98,7 @@
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">opsOg Hub</h1>
             <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              NET-DISCOVERY AGENT v2.5
+              NET-DISCOVERY AGENT v2.6
             </span>
             <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
               <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -314,6 +322,59 @@
       </div>
     </section>
 
+
+    <!-- v2.6: Pipelines & Widgets (Dec 19 v3.6 plan) + Cold Storage Vault.
+         Honest statuses only: nothing here is "Active/Healthy/Armed"
+         unless this page just measured it. -->
+    <section id="pipelines-panel" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4" aria-labelledby="pipelines-heading">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <h2 id="pipelines-heading" class="text-sm sm:text-base font-bold text-white">Pipelines &amp; Widgets <span class="text-slate-400 font-normal">(from your Dec 19 v3.6 plan)</span></h2>
+        <span class="ops-badge ops-badge-info">statuses measured or “not set up yet” — never guessed</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="space-y-2">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Widgets</h3>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Quick Launch &amp; Shortcuts</div><p class="text-xs text-slate-400">Dispatcher for Drafts / Scriptable / Pushcut / Lock Launcher. No shortcuts are wired to this page yet.</p></div><span class="ops-badge">not set up yet</span></div>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Storage &amp; Telemetry Inspector</div><p class="text-xs text-slate-400" id="storage-inspector">Tap Measure to read this browser’s local storage for opsOg.</p></div><span class="ops-badge ops-badge-info">needs your tap</span></div>
+          <button type="button" class="ops-btn" onclick="measureStorage()">Measure local storage</button>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Cold Storage Vault</div><p class="text-xs text-slate-400">Offloaded archive from your v3.6 plan: dated snapshot files you keep in Files / iCloud Drive, outside the live list. Export and import are below; no vault file exists until you save one and see it in Files.</p></div><span class="ops-badge">needs your tap</span></div>
+        </div>
+
+        <div class="space-y-2">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Pipelines</h3>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Daily 8:00 PM iCloud Drive JSON archive</div><p class="text-xs text-slate-400">A web page cannot silently write to iCloud every day. Honest route: the 8 PM Shortcut reminder (recipe saved with opsOg) opens this hub, you tap <strong>Back up now</strong>, then Save to Files → iCloud Drive. Proven only when a dated file lands in your iCloud Drive and you confirm it.</p></div><span class="ops-badge">not set up yet</span></div>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">GitHub sync</div><p class="text-xs text-slate-400">This page does not push to GitHub. The repo copy (<span class="font-mono">network-discovery.html</span>) is mirrored by Muse when the hub changes — check the repo commit, not this badge.</p></div><span class="ops-badge ops-badge-info">manual mirror</span></div>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Firebase relay (opshubog Firestore)</div><p class="text-xs text-slate-400">Real sync, but only after Google sign-in above. Current state is the sync note in the Firestore panel — this row does not claim more than that.</p></div><span class="ops-badge ops-badge-info">needs sign-in</span></div>
+          <div class="ops-row"><div><div class="text-sm font-semibold text-white">Local persistence</div><p class="text-xs text-slate-400" id="local-persistence-note">Device list + nicknames save to this browser’s local storage. Measure above to see the actual bytes.</p></div><span class="ops-badge ops-badge-info">this browser only</span></div>
+          <p class="text-[11px] text-amber-300 leading-relaxed">Gateway address unconfirmed: your v3.6 plan says 192.168.0.1, this hub uses 192.168.1.1. Neither was changed. Screenshot Settings → Wi-Fi → (i) on your home network to settle it.</p>
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400">Monitored sites — real check, measured when you tap</h3>
+          <button type="button" class="ops-btn" onclick="checkMonitoredSites()">Check now</button>
+        </div>
+        <div class="ops-row"><div><div class="text-sm font-semibold text-white">GitHub API</div><p class="text-xs text-slate-400 font-mono">api.github.com</p></div><span class="ops-badge" id="site-github">tap to check</span></div>
+        <div class="ops-row"><div><div class="text-sm font-semibold text-white">Apple System Status</div><p class="text-xs text-slate-400 font-mono">apple.com/support/systemstatus</p></div><span class="ops-badge" id="site-apple">tap to check</span></div>
+        <div class="ops-row"><div><div class="text-sm font-semibold text-white">Google connectivity</div><p class="text-xs text-slate-400 font-mono">gstatic.com/generate_204</p></div><span class="ops-badge" id="site-google">tap to check</span></div>
+        <p class="text-[11px] text-slate-500">Apple/Google block reading their reply from other sites, so those two can only report “responded in X ms (reply unreadable)” — that proves reachability, not that every Apple/Google service is up.</p>
+      </div>
+
+      <div class="rounded-xl border border-slate-700/80 p-3.5 space-y-3" aria-labelledby="vault-heading">
+        <h3 id="vault-heading" class="text-sm font-bold text-white">Cold Storage Vault &amp; daily backup</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">Back up now creates <span class="font-mono text-cyan-300">opsog-hub-backup-YYYY-MM-DD.json</span> and opens the share sheet — choose <strong>Save to Files → iCloud Drive</strong>. Import merges a snapshot file into the current list by IP and refuses an empty file, so it can never wipe your list. <span id="last-backup-note">No backup tapped yet on this browser.</span></p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="ops-btn ops-btn-primary" onclick="backupNow()">Back up now</button>
+          <button type="button" class="ops-btn" onclick="exportJsonBackup()">Export snapshot</button>
+          <label class="ops-btn" for="vault-import-file" style="display:inline-flex;align-items:center">Import snapshot…</label>
+          <input id="vault-import-file" type="file" accept="application/json,.json" class="sr-only" onchange="importSnapshotFile(this)" />
+        </div>
+        <p id="vault-status" class="text-xs font-mono text-slate-400" aria-live="polite"></p>
+      </div>
+    </section>
+
     <!-- Live Device Inventory Table Section -->
     <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -486,6 +547,7 @@
         renderTopologyMap();
         renderDevicesTable();
         updateKpis();
+        refreshLastBackupNote();
 
         initFirebaseAuth();
       } catch (err) {
@@ -1154,6 +1216,158 @@
     // =========================================================================
     // 8. EXPORT JSON, COPY HP COMMAND & MODAL UTILITIES
     // =========================================================================
+
+    // =========================================================================
+    // 8b. v2.6 PIPELINES PANEL, COLD STORAGE VAULT & DAILY BACKUP
+    // Honest labels: measured, "not set up yet", or "needs your tap".
+    // A web page cannot silently write to iCloud daily; Back up now +
+    // the 8 PM Shortcut reminder recipe is the real mechanism.
+    // =========================================================================
+    function buildSnapshot(kindLabel) {
+      return {
+        exportedAt: new Date().toISOString(),
+        hub: 'opsOg Hub',
+        version: '2.6',
+        kind: kindLabel,
+        syncSource: appState.lastSyncSource,
+        count: appState.devices.length,
+        devices: appState.devices,
+        nicknames: appState.nicknames
+      };
+    }
+
+    async function shareOrDownloadSnapshot(payload, filename) {
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const file = new File([blob], filename, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'opsOg Hub backup' });
+          return 'shared';
+        } catch (err) {
+          if (err.name === 'AbortError') return 'cancelled';
+        }
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      return 'downloaded';
+    }
+
+    function vaultStatus(text) {
+      const el = document.getElementById('vault-status');
+      if (el) el.textContent = text;
+    }
+
+    function refreshLastBackupNote() {
+      const el = document.getElementById('last-backup-note');
+      if (!el) return;
+      const at = localStorage.getItem('opsog_last_backup_tapped_at');
+      el.textContent = at
+        ? 'Last Back up now tapped on this browser: ' + new Date(at).toLocaleString() + ' (tap only — confirm the dated file is in iCloud Drive).'
+        : 'No backup tapped yet on this browser.';
+    }
+
+    async function backupNow() {
+      if (appState.devices.length === 0) {
+        vaultStatus('Refused: device list is empty — sign in + Connect & Sync first, so the backup is not an empty file.');
+        logAgent('Back up now refused: empty device list.', 'warn');
+        return;
+      }
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const filename = 'opsog-hub-backup-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+      const result = await shareOrDownloadSnapshot(buildSnapshot('daily backup (Cold Storage Vault)'), filename);
+      if (result === 'cancelled') { vaultStatus('Backup cancelled — nothing saved.'); return; }
+      localStorage.setItem('opsog_last_backup_tapped_at', new Date().toISOString());
+      refreshLastBackupNote();
+      vaultStatus(filename + ' ' + result + ' — choose Save to Files → iCloud Drive. Backup is proven only when you see that dated file in iCloud Drive.');
+      logAgent('Back up now: ' + filename + ' (' + result + '). Confirm it landed in iCloud Drive.', 'success');
+    }
+
+    async function importSnapshotFile(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        let incoming = [];
+        if (Array.isArray(data.devices)) incoming = data.devices;
+        else if (Array.isArray(data.hosts)) {
+          // Dec 19 v3.6 snapshot shape: keep only hosts carrying a real IP.
+          incoming = data.hosts.map(h => {
+            const m = String(h.target || '').match(/\d{1,3}(?:\.\d{1,3}){3}/);
+            return m ? { ip: m[0], friendlyName: h.name || m[0], hostname: h.name || 'Unknown', state: 'Stale', timestamp: data.export_timestamp || new Date().toISOString() } : null;
+          }).filter(Boolean);
+        }
+        incoming = incoming.filter(d => d && (d.ip || d.IPAddress));
+        if (incoming.length === 0) {
+          vaultStatus('Import refused: that file has no devices with IPs. Current list untouched.');
+          logAgent('Vault import refused: empty/no-IP snapshot. List untouched.', 'warn');
+          return;
+        }
+        const before = appState.devices.length;
+        if (data.nicknames && typeof data.nicknames === 'object') {
+          Object.assign(appState.nicknames, data.nicknames);
+        }
+        appState.devices = mergeDeviceLists(appState.devices, incoming);
+        saveDevicesToStorage();
+        renderTopologyMap(); renderDevicesTable(); updateKpis();
+        vaultStatus('Imported ' + incoming.length + ' device(s) by IP; list went ' + before + ' → ' + appState.devices.length + '. Nothing was deleted. Push + verify to sync it to Firestore.');
+        logAgent('Vault import merged ' + incoming.length + ' device(s) by IP (' + before + ' -> ' + appState.devices.length + ').', 'success');
+        scheduleAutoMirror('vault import');
+      } catch (err) {
+        vaultStatus('Import failed: ' + err.message + '. Current list untouched.');
+        logAgent('Vault import failed: ' + err.message, 'error');
+      }
+    }
+
+    function measureStorage() {
+      let bytes = 0, keys = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('opsog') === 0) { keys++; bytes += k.length + (localStorage.getItem(k) || '').length; }
+      }
+      const text = 'Measured just now: ' + keys + ' opsOg key(s), ~' + bytes + ' bytes in this browser; ' + appState.devices.length + ' device(s) in the current list. IndexedDB is not used by v2.6 (the v3.6 plan named it; not built).';
+      const el = document.getElementById('storage-inspector');
+      if (el) el.textContent = text;
+      const note = document.getElementById('local-persistence-note');
+      if (note) note.textContent = text;
+      logAgent(text);
+    }
+
+    async function checkOneSite(elId, url, readable) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.textContent = 'checking…'; el.className = 'ops-badge ops-badge-info';
+      const started = performance.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 8000);
+      try {
+        const res = await fetch(url, readable
+          ? { signal: ctrl.signal, cache: 'no-store' }
+          : { signal: ctrl.signal, cache: 'no-store', mode: 'no-cors' });
+        const ms = Math.round(performance.now() - started);
+        if (readable) {
+          el.textContent = 'HTTP ' + res.status + ' · ' + ms + ' ms · ' + new Date().toLocaleTimeString();
+          el.className = 'ops-badge ' + (res.ok ? 'ops-badge-ok' : '');
+        } else {
+          el.textContent = 'responded · ' + ms + ' ms (reply unreadable) · ' + new Date().toLocaleTimeString();
+          el.className = 'ops-badge ops-badge-ok';
+        }
+      } catch (err) {
+        el.textContent = 'no response (' + (err.name === 'AbortError' ? 'timed out 8s' : 'network/CORS error') + ') · ' + new Date().toLocaleTimeString();
+        el.className = 'ops-badge';
+      } finally { clearTimeout(timer); }
+    }
+
+    function checkMonitoredSites() {
+      checkOneSite('site-github', 'https://api.github.com', true);
+      checkOneSite('site-apple', 'https://www.apple.com/support/systemstatus/', false);
+      checkOneSite('site-google', 'https://www.gstatic.com/generate_204', false);
+    }
+
     async function exportJsonBackup() {
       // Snapshot file for Files / iCloud Drive. This is a point-in-time
       // copy, NOT live iCloud sync (web pages cannot live-sync via iCloud).
