@@ -7,30 +7,127 @@
   <!-- Firebase Auth (free Spark tier) for Firestore sync sign-in -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Utility CSS inlined so the page is self-contained -->
+  <style>
+/* Utility CSS compiled and inlined (no CDN dependency) */
+*,*::before,*::after{box-sizing:border-box;border:0 solid #e5e7eb}
+html{line-height:1.5;-webkit-text-size-adjust:100%;font-family:Inter,system-ui,sans-serif}
+body{margin:0;color:#f1f5f9}
+h1,h2,h3,p{margin:0;font-size:inherit;font-weight:inherit}
+button,input,select{font:inherit;color:inherit;margin:0}
+button{background:transparent;cursor:pointer}
+table{border-collapse:collapse}
+svg{display:block;vertical-align:middle}
+[hidden]{display:none}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.hidden{display:none!important}.block{display:block}.flex{display:flex}.inline-flex{display:inline-flex}.grid{display:grid}
+.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}
+.inset-0{inset:0}.bottom-4{bottom:1rem}.right-4{right:1rem}.left-2\.5{left:.625rem}.top-2\.5{top:.625rem}.z-50{z-index:50}
+.flex-1{flex:1 1 0%}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.shrink-0{flex-shrink:0}
+.items-start{align-items:flex-start}.items-center{align-items:center}.items-baseline{align-items:baseline}
+.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}
+.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-3\.5{gap:.875rem}.gap-4{gap:1rem}
+.space-y-1>:not([hidden])~:not([hidden]){margin-top:.25rem}.space-y-1\.5>:not([hidden])~:not([hidden]){margin-top:.375rem}
+.space-y-3>:not([hidden])~:not([hidden]){margin-top:.75rem}.space-y-4>:not([hidden])~:not([hidden]){margin-top:1rem}.space-y-6>:not([hidden])~:not([hidden]){margin-top:1.5rem}
+.divide-y>:not([hidden])~:not([hidden]){border-top-width:1px}.divide-slate-800\/70>:not([hidden])~:not([hidden]){border-color:rgba(30,41,59,.7)}
+.w-full{width:100%}.w-2{width:.5rem}.w-2\.5{width:.625rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-6{width:1.5rem}.w-11{width:2.75rem}
+.h-full{height:100%}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-6{height:1.5rem}.h-11{height:2.75rem}
+.min-h-screen{min-height:100vh}.max-h-28{max-height:7rem}.max-h-40{max-height:10rem}
+.max-w-sm{max-width:24rem}.max-w-md{max-width:28rem}.max-w-7xl{max-width:80rem}.max-w-\[220px\]{max-width:220px}
+.mx-auto{margin-left:auto;margin-right:auto}.mb-1{margin-bottom:.25rem}.ml-2{margin-left:.5rem}.mt-0\.5{margin-top:.125rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}
+.p-3{padding:.75rem}.p-4{padding:1rem}.p-5{padding:1.25rem}
+.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}
+.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}
+.pb-1{padding-bottom:.25rem}.pb-3{padding-bottom:.75rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}
+.pl-8{padding-left:2rem}.pr-0\.5{padding-right:.125rem}.pr-2{padding-right:.5rem}.pr-3{padding-right:.75rem}
+.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}
+.rounded{border-radius:.25rem}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}
+.border{border-width:1px}.border-b{border-bottom-width:1px}.border-collapse{border-collapse:collapse}
+.border-transparent{border-color:transparent}.border-slate-700{border-color:#334155}.border-slate-700\/80{border-color:rgba(51,65,85,.8)}
+.border-slate-800{border-color:#1e293b}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-slate-800\/90{border-color:rgba(30,41,59,.9)}
+.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-emerald-500\/50{border-color:rgba(16,185,129,.5)}
+.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-amber-500\/30{border-color:rgba(245,158,11,.3)}
+.bg-transparent{background-color:transparent}.bg-white{background-color:#fff}
+.bg-slate-400{background-color:#94a3b8}.bg-slate-800{background-color:#1e293b}.bg-slate-800\/80{background-color:rgba(30,41,59,.8)}
+.bg-slate-900{background-color:#0f172a}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}
+.bg-slate-950{background-color:#020617}.bg-slate-950\/80{background-color:rgba(2,6,23,.8)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-slate-950\/95{background-color:rgba(2,6,23,.95)}
+.bg-emerald-300{background-color:#6ee7b7}.bg-emerald-400{background-color:#34d399}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-600{background-color:#059669}.bg-emerald-600\/20{background-color:rgba(5,150,105,.2)}
+.bg-cyan-400{background-color:#22d3ee}.bg-cyan-500\/15{background-color:rgba(6,182,212,.15)}.bg-cyan-600\/90{background-color:rgba(8,145,178,.9)}
+.bg-purple-400{background-color:#c084fc}.bg-purple-600\/90{background-color:rgba(147,51,234,.9)}
+.bg-amber-400{background-color:#fbbf24}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}
+.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--gfrom,transparent),var(--gto,transparent))}
+.bg-gradient-to-r{background-image:linear-gradient(to right,var(--gfrom,transparent),var(--gto,transparent))}
+.from-emerald-500{--gfrom:#10b981}.from-emerald-500\/20{--gfrom:rgba(16,185,129,.2)}.to-cyan-400{--gto:#22d3ee}.to-cyan-500\/20{--gto:rgba(6,182,212,.2)}
+.font-mono{font-family:'JetBrains Mono',ui-monospace,monospace}.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-bold{font-weight:700}
+.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-xs{font-size:.75rem;line-height:1rem}.text-sm{font-size:.875rem;line-height:1.25rem}
+.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-2xl{font-size:1.5rem;line-height:2rem}
+.uppercase{text-transform:uppercase}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}
+.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}
+.text-white{color:#fff}.text-slate-100{color:#f1f5f9}.text-slate-200{color:#e2e8f0}.text-slate-300{color:#cbd5e1}.text-slate-400{color:#94a3b8}.text-slate-500{color:#64748b}.text-slate-900{color:#0f172a}
+.text-emerald-300{color:#6ee7b7}.text-emerald-300\/80{color:rgba(110,231,183,.8)}.text-emerald-400{color:#34d399}
+.text-cyan-300{color:#67e8f9}.text-cyan-400{color:#22d3ee}.text-purple-300{color:#d8b4fe}.text-purple-400{color:#c084fc}
+.text-amber-300{color:#fcd34d}.text-rose-300{color:#fda4af}
+.antialiased{-webkit-font-smoothing:antialiased}.cursor-pointer{cursor:pointer}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}
+.opacity-40{opacity:.4}.opacity-60{opacity:.6}
+.shadow-lg{box-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1)}
+.shadow-xl{box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1)}
+.shadow-2xl{box-shadow:0 25px 50px -12px rgba(0,0,0,.25)}
+.backdrop-blur-sm{-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.transition{transition:all .15s cubic-bezier(.4,0,.2,1)}.transition-all{transition:all .15s cubic-bezier(.4,0,.2,1)}.transition-colors{transition:color .15s,background-color .15s,border-color .15s}
+.duration-200{transition-duration:.2s}.duration-300{transition-duration:.3s}
+@keyframes ping{75%,100%{transform:scale(2);opacity:0}}.animate-ping{animation:ping 1s cubic-bezier(0,0,.2,1) infinite}
+.hover\:bg-slate-200:hover{background-color:#e2e8f0}.hover\:bg-slate-700:hover{background-color:#334155}
+.hover\:bg-slate-800\/40:hover{background-color:rgba(30,41,59,.4)}.hover\:bg-slate-900\/80:hover{background-color:rgba(15,23,42,.8)}
+.hover\:bg-emerald-500:hover{background-color:#10b981}.hover\:bg-emerald-600\/30:hover{background-color:rgba(5,150,105,.3)}
+.hover\:bg-cyan-500:hover{background-color:#06b6d4}.hover\:bg-purple-500:hover{background-color:#a855f7}
+.hover\:bg-rose-950\/60:hover{background-color:rgba(76,5,25,.6)}.hover\:bg-rose-950\/70:hover{background-color:rgba(76,5,25,.7)}
+.hover\:border-slate-700:hover{border-color:#334155}
+.hover\:text-white:hover{color:#fff}.hover\:text-slate-300:hover{color:#cbd5e1}.hover\:text-rose-300:hover{color:#fda4af}
+.focus\:border-emerald-500:focus{border-color:#10b981}.focus\:border-cyan-500:focus{border-color:#06b6d4}
+.focus\:bg-slate-950:focus{background-color:#020617}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}
+.active\:scale-\[0\.99\]:active{transform:scale(.99)}.disabled\:opacity-40:disabled{opacity:.4}
+.selection\:bg-emerald-500\/30::selection{background-color:rgba(16,185,129,.3)}.selection\:text-emerald-200::selection{color:#a7f3d0}
+@media(min-width:640px){
+.sm\:col-span-2{grid-column:span 2/span 2}.sm\:w-56{width:14rem}.sm\:flex-initial{flex:0 1 auto}
+.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}
+.sm\:items-center{align-items:center}.sm\:justify-between{justify-content:space-between}.sm\:gap-4{gap:1rem}
+.sm\:p-5{padding:1.25rem}.sm\:px-0{padding-left:0;padding-right:0}.sm\:px-6{padding-left:1.5rem;padding-right:1.5rem}
+.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-base{font-size:1rem;line-height:1.5rem}
+.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}}
+@media(min-width:768px){
+.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:flex-row{flex-direction:row}
+.md\:items-center{align-items:center}.md\:justify-between{justify-content:space-between}}
+@media(min-width:1024px){
+.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}
+.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}.lg\:justify-between{justify-content:space-between}
+.lg\:px-8{padding-left:2rem;padding-right:2rem}}
+@media(min-width:1280px){.xl\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bg-rose-500{background-color:#f43f5e}.bg-rose-500\/15{background-color:rgba(244,63,94,.15)}
+.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-amber-500\/60{border-color:rgba(245,158,11,.6)}
+.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-emerald-500\/60{border-color:rgba(16,185,129,.6)}
+.border-purple-500\/40{border-color:rgba(168,85,247,.4)}.border-rose-500\/30{border-color:rgba(244,63,94,.3)}.border-rose-500\/60{border-color:rgba(244,63,94,.6)}
+.text-amber-200{color:#fde68a}.text-emerald-200{color:#a7f3d0}.text-rose-200{color:#fecdd3}.text-rose-400{color:#fb7185}
+.bg-amber-950\/20{background-color:rgba(69,26,3,.2)}.bg-cyan-950\/20{background-color:rgba(8,51,68,.2)}
+.bg-emerald-950\/20{background-color:rgba(2,44,34,.2)}.bg-purple-950\/20{background-color:rgba(59,7,100,.2)}
+/* Phone fit: device table stacks as cards, no sideways scroll */
+button,select,input{min-height:36px}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+#toast-container{bottom:calc(1rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(max-width:767px){
+#devices-table-wrap{overflow-x:visible;border:none}
+#devices-table-wrap table,#devices-table-wrap tbody,#devices-table-wrap tr,#devices-table-wrap td{display:block;width:100%}
+#devices-table-wrap thead{display:none}
+#devices-table-wrap tr{border:1px solid rgba(51,65,85,.8);border-radius:14px;margin-bottom:10px;padding:6px 2px;background:rgba(2,6,23,.45)}
+#devices-table-wrap td{border:none;padding-top:4px;padding-bottom:4px;white-space:normal!important;text-align:left!important}
+#devices-table-wrap td input{max-width:100%!important}}
+  </style>
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            slate: {
-              950: '#020617',
-            }
-          }
-        }
-      }
-    };
-  </script>
   <style>
     /* Custom subtle grid background & glassmorphic surfaces */
     body {
@@ -62,7 +159,6 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
-
     /* v2.6 Pipelines & Widgets / Cold Storage Vault (inlined, no CDN) */
     .ops-row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:flex-start;justify-content:space-between;padding:.65rem .75rem;border:1px solid rgba(51,65,85,.8);border-radius:.75rem;background:rgba(2,6,23,.55)}
     .ops-badge{font-family:ui-monospace,monospace;font-size:10px;padding:.15rem .5rem;border-radius:9999px;border:1px solid rgba(245,158,11,.5);color:#fcd34d;background:rgba(245,158,11,.12);white-space:nowrap}
@@ -70,6 +166,8 @@
     .ops-badge-info{border-color:rgba(34,211,238,.45);color:#67e8f9;background:rgba(34,211,238,.1)}
     .ops-btn{min-height:44px;padding:.6rem .9rem;border-radius:.75rem;border:1px solid rgba(51,65,85,.9);background:#1e293b;color:#e2e8f0;font-size:.8rem;font-weight:600;cursor:pointer}
     .ops-btn-primary{background:#065f46;border-color:rgba(16,185,129,.6);color:#ecfdf5}
+    .space-y-2>:not([hidden])~:not([hidden]){margin-top:.5rem}
+    @media(min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
     :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
       .pulse-dot { animation: none; }
@@ -322,7 +420,6 @@
       </div>
     </section>
 
-
     <!-- v2.6: Pipelines & Widgets (Dec 19 v3.6 plan) + Cold Storage Vault.
          Honest statuses only: nothing here is "Active/Healthy/Armed"
          unless this page just measured it. -->
@@ -410,7 +507,7 @@
       </div>
 
       <!-- Responsive Table Wrapper -->
-      <div class="overflow-x-auto rounded-xl border border-slate-800/90">
+      <div id="devices-table-wrap" class="overflow-x-auto rounded-xl border border-slate-800/90">
         <table class="w-full text-left border-collapse">
           <caption class="sr-only">Connected devices inventory</caption>
           <thead>
@@ -589,7 +686,7 @@
           }
         });
       } catch (err) {
-        setConnectionStatus('error', 'Sync unavailable');
+        setConnectionStatus('error', 'Sync not connected');
         setSyncNote('Firebase SDK failed to load: ' + err.message);
         logAgent('Firebase init failed: ' + err.message, 'error');
       }
@@ -1216,7 +1313,6 @@
     // =========================================================================
     // 8. EXPORT JSON, COPY HP COMMAND & MODAL UTILITIES
     // =========================================================================
-
     // =========================================================================
     // 8b. v2.6 PIPELINES PANEL, COLD STORAGE VAULT & DAILY BACKUP
     // Honest labels: measured, "not set up yet", or "needs your tap".
