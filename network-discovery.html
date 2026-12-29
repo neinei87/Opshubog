@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>opsOg Hub — Live Network &amp; Device Discovery Agent</title>
+  <!-- Firebase Auth (free Spark tier) for Firestore sync sign-in -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Inter & JetBrains Mono -->
@@ -59,12 +62,17 @@
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot { animation: none; }
+      * { transition: none !important; }
+    }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
 
   <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Main Container -->
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -82,27 +90,30 @@
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">opsOg Hub</h1>
             <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              NET-DISCOVERY AGENT v2.4
+              NET-DISCOVERY AGENT v2.5
             </span>
             <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
               <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-              <span id="connection-label">Standby</span>
+              <span id="connection-label">Sync not connected</span>
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Live LAN Telemetry, Active Subnet Probe &amp; <span class="font-mono text-cyan-300">opshubog</span> Firebase RTDB Bridge
+            LAN device inventory &amp; subnet probe · syncs to <span class="font-mono text-cyan-300">opshubog</span> Firestore (free tier) after Google sign-in
           </p>
         </div>
       </div>
 
       <!-- Primary Action Buttons -->
       <div class="flex flex-wrap items-center gap-2.5">
-        <button id="btn-live-telemetry" onclick="toggleLiveTelemetry()" class="px-3.5 py-2.5 rounded-xl bg-purple-600/90 hover:bg-purple-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-purple-950/50 cursor-pointer">
+        <button type="button" id="btn-live-telemetry" aria-pressed="true" onclick="toggleLiveTelemetry()" class="px-3.5 py-2.5 rounded-xl bg-purple-600/90 hover:bg-purple-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-purple-950/50 cursor-pointer">
           <span id="telemetry-btn-dot" class="w-2 h-2 rounded-full bg-emerald-300 pulse-dot"></span>
-          <span id="telemetry-btn-label">Live RTDB Stream: ON</span>
+          <span id="telemetry-btn-label">Auto backup: ON</span>
         </button>
 
-        <button id="btn-connect-firebase" onclick="connectAndSyncFirebase()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-950/50 cursor-pointer">
+        <button type="button" id="btn-signin" onclick="signInGoogle()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-200 active:scale-[0.99] text-slate-900 text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg cursor-pointer">
+          <span id="signin-label">Sign in with Google</span>
+        </button>
+        <button type="button" id="btn-connect-firebase" onclick="connectAndSyncFirebase()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-950/50 cursor-pointer">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
@@ -113,14 +124,14 @@
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
-          <span>Push to opshubog (PUT)</span>
+          <span>Push + verify</span>
         </button>
 
-        <button onclick="exportJsonBackup()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer" title="Download JSON backup for iCloud Drive">
+        <button onclick="exportJsonBackup()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer" title="Save a snapshot file to Files / iCloud Drive (not live sync)">
           <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          <span>Export JSON</span>
+          <span>Export snapshot</span>
         </button>
       </div>
     </header>
@@ -151,22 +162,22 @@
 
       <div class="glass-card rounded-2xl p-4">
         <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Last Firebase Sync</span>
+          <span>Last Firestore Sync</span>
           <span id="kpi-http-status" class="text-slate-400">IDLE</span>
         </div>
         <div class="mt-2">
-          <div id="kpi-last-sync" class="text-sm sm:text-base font-mono font-semibold text-slate-100 truncate">Never synced</div>
-          <div id="kpi-sync-detail" class="text-xs text-slate-400 truncate mt-0.5">Ready for RTDB stream</div>
+          <div id="kpi-last-sync" class="text-sm sm:text-base font-mono font-semibold text-slate-100 truncate">Not connected yet</div>
+          <div id="kpi-sync-detail" class="text-xs text-slate-400 truncate mt-0.5">Sign in with Google to sync</div>
         </div>
       </div>
 
       <div class="glass-card rounded-2xl p-4">
         <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
           <span>Active Data Source</span>
-          <span id="kpi-throughput-badge" class="text-purple-400">REAL-TIME ONLY</span>
+          <span id="kpi-throughput-badge" class="text-purple-400">LOCAL UNTIL SYNCED</span>
         </div>
         <div class="mt-2">
-          <div id="kpi-source" class="text-sm sm:text-base font-mono font-semibold text-cyan-300 truncate">Awaiting Live Feed</div>
+          <div id="kpi-source" class="text-sm sm:text-base font-mono font-semibold text-cyan-300 truncate">Local cache only</div>
           <div id="kpi-source-sub" class="text-xs text-slate-400 truncate mt-0.5">192.168.1.0/24</div>
         </div>
       </div>
@@ -180,7 +191,7 @@
           <h2 class="text-sm sm:text-base font-bold text-white">Live Connection Topology — Where Each Device Connects</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">WAN Fiber 1Gbps</span>
+          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">WAN uplink</span>
           <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Ethernet / 5GHz</span>
           <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">2.4GHz / 900MHz</span>
         </div>
@@ -200,7 +211,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div class="flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
-            <h2 class="text-sm sm:text-base font-semibold text-white">opshubog Firebase RTDB &amp; Router/HP Bridge</h2>
+            <h2 class="text-sm sm:text-base font-semibold text-white">opshubog Firestore Sync &amp; Router/HP Bridge</h2>
           </div>
           <div class="flex items-center gap-2">
             <button onclick="clearCachedDevices()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950/70 border border-slate-700 text-xs font-mono text-rose-300 transition cursor-pointer">
@@ -214,15 +225,10 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="sm:col-span-2">
-            <label for="firebase-url" class="block text-xs font-mono text-slate-400 mb-1">Firebase Realtime Database Endpoint (.json)</label>
-            <input id="firebase-url" type="url" value="https://opshubog-default-rtdb.firebaseio.com/network/connectedDevices.json"
+            <label for="firestore-doc" class="block text-xs font-mono text-slate-400 mb-1">Firestore document (project opshubog, free Spark tier)</label>
+            <input id="firestore-doc" type="text" value="opsog/networkDevices"
               class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-mono text-emerald-300" />
-          </div>
-
-          <div>
-            <label for="firebase-auth" class="block text-xs font-mono text-slate-400 mb-1">RTDB Auth Token / Secret (Optional)</label>
-            <input id="firebase-auth" type="password" placeholder="Leave blank if open rules"
-              class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-emerald-500 focus:outline-none text-xs sm:text-sm font-mono text-slate-200" />
+            <p class="text-[11px] text-slate-400 mt-1.5 leading-relaxed">Sync status: <span id="sync-state-note" class="text-amber-300">not connected yet</span>. The old Realtime Database address answered 404 (no RTDB exists in opshubog); the database that exists is Firestore, and it requires Google sign-in. A web page cannot live-sync through iCloud — use Export snapshot for a Files/iCloud Drive copy.</p>
           </div>
 
           <div>
@@ -243,7 +249,7 @@
             <span>AGENT TELEMETRY LOG</span>
             <button onclick="clearLog()" class="hover:text-slate-300 cursor-pointer">Clear</button>
           </div>
-          <div id="agent-log" class="max-h-28 overflow-y-auto space-y-1 text-slate-300 pt-1">
+          <div id="agent-log" aria-live="polite" class="max-h-28 overflow-y-auto space-y-1 text-slate-300 pt-1">
             <div class="text-slate-400">[INIT] opsOg Hub Network Discovery Agent ready.</div>
           </div>
         </div>
@@ -261,7 +267,7 @@
           </div>
 
           <p class="text-xs text-slate-400 leading-relaxed">
-            Directly probes local LAN IPs from this browser tab using parallel non-blocking <span class="font-mono text-slate-300">fetch</span> timing heuristics, then auto-merges responsive hosts and syncs to Firebase.
+            Directly probes local LAN IPs from this browser tab using parallel non-blocking <span class="font-mono text-slate-300">fetch</span> timing heuristics, then auto-merges responsive hosts. Note: browsers block http:// LAN probes from an https:// page (mixed content), so the probe and HP poll only work when this page itself is opened over http on the home LAN; otherwise they will report unreachable.
           </p>
 
           <div class="grid grid-cols-3 gap-2.5">
@@ -316,20 +322,20 @@
             <span>Connected Devices Inventory</span>
             <span id="table-count-pill" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
           </h2>
-          <p class="text-xs text-slate-400">Click any Friendly Name to customize and persist across sessions &amp; Firebase.</p>
+          <p class="text-xs text-slate-400">Click any Friendly Name to customize; it persists locally and in Firestore after sign-in + sync.</p>
         </div>
 
         <!-- Search, Status Filter & Add Device -->
         <div class="flex flex-wrap items-center gap-2">
           <div class="relative flex-1 sm:flex-initial">
-            <input id="search-input" type="text" oninput="renderDevicesTable()" placeholder="Search IP, MAC, name..."
+            <input id="search-input" type="search" aria-label="Search devices" oninput="renderDevicesTable()" placeholder="Search IP, MAC, name..."
               class="w-full sm:w-56 pl-8 pr-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-500 focus:outline-none text-xs text-slate-200" />
             <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
             </svg>
           </div>
 
-          <select id="status-filter" onchange="renderDevicesTable()" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
+          <select id="status-filter" aria-label="Filter by state" onchange="renderDevicesTable()" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
             <option value="ALL">All States</option>
             <option value="Reachable">Reachable</option>
             <option value="Stale">Stale / Idle</option>
@@ -345,15 +351,16 @@
       <!-- Responsive Table Wrapper -->
       <div class="overflow-x-auto rounded-xl border border-slate-800/90">
         <table class="w-full text-left border-collapse">
+          <caption class="sr-only">Connected devices inventory</caption>
           <thead>
             <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              <th class="py-3 px-4">Status</th>
-              <th class="py-3 px-4">Friendly Name (Editable)</th>
-              <th class="py-3 px-4">Connected To (Uplink &amp; Band)</th>
-              <th class="py-3 px-4">IP / MAC Address</th>
-              <th class="py-3 px-4">Live Telemetry (RTT / Rate)</th>
-              <th class="py-3 px-4">State</th>
-              <th class="py-3 px-4 text-right">Last Seen</th>
+              <th scope="col" class="py-3 px-4">Status</th>
+              <th scope="col" class="py-3 px-4">Friendly Name (Editable)</th>
+              <th scope="col" class="py-3 px-4">Connected To (Uplink &amp; Band)</th>
+              <th scope="col" class="py-3 px-4">IP / MAC Address</th>
+              <th scope="col" class="py-3 px-4">Live Telemetry (RTT / Rate)</th>
+              <th scope="col" class="py-3 px-4">State</th>
+              <th scope="col" class="py-3 px-4 text-right">Last Seen</th>
             </tr>
           </thead>
           <tbody id="devices-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
@@ -373,22 +380,22 @@
       </div>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-mono text-slate-400 mb-1">Friendly Name</label>
+          <label for="new-dev-name" class="block text-xs font-mono text-slate-400 mb-1">Friendly Name</label>
           <input id="new-dev-name" type="text" placeholder="e.g., Blink Patio Camera" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm text-white" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">IP Address</label>
+            <label for="new-dev-ip" class="block text-xs font-mono text-slate-400 mb-1">IP Address</label>
             <input id="new-dev-ip" type="text" placeholder="192.168.1.145" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono text-white" />
           </div>
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">MAC Address</label>
+            <label for="new-dev-mac" class="block text-xs font-mono text-slate-400 mb-1">MAC Address</label>
             <input id="new-dev-mac" type="text" placeholder="AA-BB-CC-11-22-33" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono text-white" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">Connected Uplink Hub</label>
+            <label for="new-dev-uplink" class="block text-xs font-mono text-slate-400 mb-1">Connected Uplink Hub</label>
             <select id="new-dev-uplink" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
               <option value="Quantum Fiber Gateway (192.168.1.1)">Quantum Fiber Gateway</option>
               <option value="360 WiFi Pod Main (192.168.1.2)">360 WiFi Pod (Main)</option>
@@ -397,12 +404,12 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-mono text-slate-400 mb-1">Link Type / Band</label>
+            <label for="new-dev-band" class="block text-xs font-mono text-slate-400 mb-1">Link Type / Band</label>
             <input id="new-dev-band" type="text" placeholder="Wi-Fi 5GHz / Ethernet" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white" />
           </div>
         </div>
         <div>
-          <label class="block text-xs font-mono text-slate-400 mb-1">Hostname / Category</label>
+          <label for="new-dev-host" class="block text-xs font-mono text-slate-400 mb-1">Hostname / Category</label>
           <input id="new-dev-host" type="text" placeholder="blink-cam-patio.lan" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs sm:text-sm font-mono text-white" />
         </div>
       </div>
@@ -417,9 +424,12 @@
     // =========================================================================
     // 1. STATE & HARDWARE OUI / NICKNAME LOOKUP (NO SIMULATED DATA)
     // =========================================================================
+    // opshubog web config (same public config as index.html in this repo).
+    // Sync target: Firestore document below. Free Spark tier only — no
+    // Blaze, no Cloud Functions. Proof = push then read back and match.
+    const FIREBASE_CONFIG = {"apiKey": "AIzaSyDt9vLu7bzJWrsH_Sd1AzvNG04Ggkg72WU", "authDomain": "opshubog.firebaseapp.com", "projectId": "opshubog", "storageBucket": "opshubog.firebasestorage.app", "messagingSenderId": "865147913445", "appId": "1:865147913445:web:28693827ecbdf41aa5c00c"};
     const STORAGE_KEYS = {
-      FIREBASE_URL: 'opsog_firebase_url',
-      FIREBASE_AUTH: 'opsog_firebase_auth',
+      FIRESTORE_DOC: 'opsog_firestore_doc',
       HP_BRIDGE_URL: 'opsog_hp_bridge_url',
       NICKNAMES: 'opsog_device_nicknames',
       DEVICES: 'opsog_cached_devices'
@@ -436,12 +446,12 @@
     let appState = {
       devices: [],
       nicknames: {},
-      eventSource: null,
-      pollTimer: null,
       liveTelemetryEnabled: true,
       probeAbort: false,
       isProbing: false,
-      activeSource: 'Awaiting Router / RTDB Feed',
+      activeSource: 'Local cache only',
+      lastSyncSource: null,
+      fbUser: null,
       lastSync: null,
       autoMirrorTimer: null,
       isMirroring: false
@@ -452,26 +462,24 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       try {
-        const savedUrl = localStorage.getItem(STORAGE_KEYS.FIREBASE_URL);
-        const savedAuth = localStorage.getItem(STORAGE_KEYS.FIREBASE_AUTH);
+        const savedDoc = localStorage.getItem(STORAGE_KEYS.FIRESTORE_DOC);
         const savedHp = localStorage.getItem(STORAGE_KEYS.HP_BRIDGE_URL);
         const savedNicknames = JSON.parse(localStorage.getItem(STORAGE_KEYS.NICKNAMES) || '{}');
         const savedDevices = JSON.parse(localStorage.getItem(STORAGE_KEYS.DEVICES) || '[]');
 
-        if (savedUrl) document.getElementById('firebase-url').value = savedUrl;
-        if (savedAuth) document.getElementById('firebase-auth').value = savedAuth;
+        if (savedDoc) document.getElementById('firestore-doc').value = savedDoc;
         if (savedHp) document.getElementById('hp-bridge-url').value = savedHp;
 
         appState.nicknames = savedNicknames;
         if (Array.isArray(savedDevices) && savedDevices.length > 0) {
           appState.devices = mergeDeviceLists([], applyNicknames(savedDevices));
-          appState.activeSource = 'Last Verified RTDB Snapshot';
+          appState.activeSource = 'Local cache (not yet synced)';
           logAgent(`Loaded ${appState.devices.length} last-verified devices from local cache.`);
         } else {
-          logAgent('Zero simulated nodes loaded. Listening for live router/HP push to opshubog RTDB...');
+          logAgent('Zero simulated nodes loaded. Sign in with Google, then Connect & Sync to load from opshubog Firestore.');
         }
 
-        ['firebase-url', 'firebase-auth', 'hp-bridge-url'].forEach(id => {
+        ['firestore-doc', 'hp-bridge-url'].forEach(id => {
           document.getElementById(id).addEventListener('change', saveConfigToStorage);
         });
 
@@ -479,16 +487,14 @@
         renderDevicesTable();
         updateKpis();
 
-        // Connect immediately to live Firebase RTDB stream
-        connectAndSyncFirebase();
+        initFirebaseAuth();
       } catch (err) {
         logAgent(`Initialization error: ${err.message}`, 'error');
       }
     });
 
     function saveConfigToStorage() {
-      localStorage.setItem(STORAGE_KEYS.FIREBASE_URL, document.getElementById('firebase-url').value.trim());
-      localStorage.setItem(STORAGE_KEYS.FIREBASE_AUTH, document.getElementById('firebase-auth').value.trim());
+      localStorage.setItem(STORAGE_KEYS.FIRESTORE_DOC, document.getElementById('firestore-doc').value.trim());
       localStorage.setItem(STORAGE_KEYS.HP_BRIDGE_URL, document.getElementById('hp-bridge-url').value.trim());
     }
 
@@ -498,189 +504,197 @@
     }
 
     // =========================================================================
-    // 3. FIREBASE REALTIME DATABASE LIVE SYNC (GET, SSE STREAM & PUT)
+    // 3. FIRESTORE SYNC (existing opshubog database, free Spark tier)
+    // The old RTDB address 404s: no Realtime Database exists in opshubog.
+    // Firestore (default) does exist and its rules require sign-in, so sync
+    // = Google sign-in + Firestore REST, with read-back verification.
+    // No polling loops (quota-friendly): sync on demand + debounced backup.
     // =========================================================================
-    function buildAuthenticatedFirebaseUrl() {
-      let baseUrl = document.getElementById('firebase-url').value.trim();
-      const auth = document.getElementById('firebase-auth').value.trim();
-      if (!baseUrl) {
-        baseUrl = 'https://opshubog-default-rtdb.firebaseio.com/network/connectedDevices.json';
+    function initFirebaseAuth() {
+      try {
+        if (!window.firebase) throw new Error('Firebase SDK did not load');
+        if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+        firebase.auth().onAuthStateChanged(user => {
+          appState.fbUser = user || null;
+          document.getElementById('signin-label').textContent =
+            user ? ('Signed in: ' + (user.email || 'Google account')) : 'Sign in with Google';
+          if (user) {
+            setConnectionStatus('connecting', 'Signed in — syncing…');
+            connectAndSyncFirebase();
+          } else {
+            setConnectionStatus('standby', 'Sync not connected');
+            setSyncNote('not connected yet — sign in with Google');
+          }
+        });
+      } catch (err) {
+        setConnectionStatus('error', 'Sync unavailable');
+        setSyncNote('Firebase SDK failed to load: ' + err.message);
+        logAgent('Firebase init failed: ' + err.message, 'error');
       }
-      if (!baseUrl.endsWith('.json')) {
-        baseUrl = baseUrl.replace(/\/$/, '') + '.json';
+    }
+
+    function setSyncNote(text) {
+      const el = document.getElementById('sync-state-note');
+      if (el) el.textContent = text;
+    }
+
+    async function signInGoogle() {
+      try {
+        if (appState.fbUser) { logAgent('Already signed in. Use Connect & Sync to re-read Firestore.'); return; }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await firebase.auth().signInWithPopup(provider);
+        // onAuthStateChanged triggers the sync + read-back.
+      } catch (err) {
+        setConnectionStatus('error', 'Sign-in failed');
+        const hint = /unauthorized-domain/i.test(err.code + err.message)
+          ? ' This page domain is not yet authorized in Firebase Console → Authentication → Settings → Authorized domains.'
+          : '';
+        setSyncNote('sign-in failed: ' + err.message + hint);
+        logAgent('Google sign-in failed: ' + err.message + hint, 'error');
+        showToast('Sign-in failed — see log', 'error');
       }
-      if (auth) {
-        const sep = baseUrl.includes('?') ? '&' : '?';
-        return `${baseUrl}${sep}auth=${encodeURIComponent(auth)}`;
-      }
-      return baseUrl;
+    }
+
+    function firestoreDocUrl() {
+      const docPath = (document.getElementById('firestore-doc').value.trim() || 'opsog/networkDevices')
+        .replace(/^\/+|\/+$/g, '');
+      return 'https://firestore.googleapis.com/v1/projects/' + FIREBASE_CONFIG.projectId +
+        '/databases/(default)/documents/' + docPath.split('/').map(encodeURIComponent).join('/');
+    }
+
+    async function firestoreFetch(method, bodyObj) {
+      if (!appState.fbUser) throw new Error('Not signed in — tap Sign in with Google first');
+      const token = await appState.fbUser.getIdToken();
+      const res = await fetch(firestoreDocUrl(), {
+        method,
+        headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+        body: bodyObj ? JSON.stringify(bodyObj) : undefined
+      });
+      updateHttpBadge(res.status);
+      return res;
     }
 
     async function connectAndSyncFirebase() {
       saveConfigToStorage();
-      const url = buildAuthenticatedFirebaseUrl();
-      setConnectionStatus('connecting', 'Connecting...');
-      logAgent(`Connecting to Firebase RTDB: ${url.split('?')[0]}`);
-
-      // Clean up existing SSE or polling timers
-      if (appState.eventSource) {
-        appState.eventSource.close();
-        appState.eventSource = null;
-      }
-      if (appState.pollTimer) {
-        clearInterval(appState.pollTimer);
-        appState.pollTimer = null;
-      }
-
-      try {
-        const response = await fetch(url, { method: 'GET' });
-        updateHttpBadge(response.status);
-
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status} (${response.statusText})`);
-        }
-
-        const data = await response.json();
-        handleIncomingFirebasePayload(data, 'Firebase Live (RTDB)');
-        setConnectionStatus('live', 'Firebase Live');
-
-        // Start SSE (EventSource) real-time listener for push updates from HP Laptop
-        startFirebaseEventStream(url);
-      } catch (err) {
-        setConnectionStatus('error', 'Sync Alert');
-        logAgent(`Firebase GET failed: ${err.message}. Check RTDB rules or Auth token.`, 'error');
-        showToast(`Firebase Sync: ${err.message}`, 'error');
-      }
-    }
-
-    function startFirebaseEventStream(url) {
-      try {
-        const es = new EventSource(url);
-        appState.eventSource = es;
-
-        es.addEventListener('put', (event) => {
-          try {
-            const parsed = JSON.parse(event.data);
-            if (parsed && parsed.data) {
-              handleIncomingFirebasePayload(parsed.data, 'Firebase SSE Stream');
-              logAgent('Real-time update received via Firebase SSE stream.', 'success');
-            }
-          } catch (e) {
-            logAgent(`SSE parse warning: ${e.message}`, 'warn');
-          }
-        });
-
-        es.onerror = () => {
-          // Fallback to 15s REST polling if SSE closes
-          es.close();
-          appState.eventSource = null;
-          if (!appState.pollTimer) {
-            logAgent('SSE stream switched to 15s REST polling.', 'warn');
-            appState.pollTimer = setInterval(async () => {
-              try {
-                const res = await fetch(url);
-                if (res.ok) {
-                  const json = await res.json();
-                  handleIncomingFirebasePayload(json, 'Firebase Poll');
-                }
-              } catch (_) {}
-            }, 15000);
-          }
-        };
-      } catch (err) {
-        logAgent(`EventSource fallback: ${err.message}`, 'warn');
-      }
-    }
-
-    function handleIncomingFirebasePayload(data, sourceLabel) {
-      const nowIso = new Date().toISOString();
-      appState.lastSync = nowIso;
-      appState.activeSource = sourceLabel;
-
-      if (!data) {
-        logAgent('Firebase node is empty (null).', 'warn');
-        if (appState.devices.length > 0) scheduleAutoMirror('seed from local cache');
-        updateKpis();
+      if (!appState.fbUser) {
+        setConnectionStatus('standby', 'Sync not connected');
+        setSyncNote('not connected yet — sign in with Google');
+        logAgent('Sync not connected: sign in with Google first (Firestore rules require it).', 'warn');
         return;
       }
+      setConnectionStatus('connecting', 'Syncing…');
+      try {
+        const res = await firestoreFetch('GET');
+        if (res.status === 404) {
+          logAgent('Firestore document does not exist yet. Push + verify will create it from the local list.', 'warn');
+          setConnectionStatus('standby', 'Signed in — no cloud copy yet');
+          setSyncNote('signed in; no cloud copy yet — Push + verify creates it');
+          if (appState.devices.length > 0) scheduleAutoMirror('seed Firestore from local cache');
+          return;
+        }
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' reading Firestore');
+        const doc = await res.json();
+        const payloadJson = doc.fields && doc.fields.payloadJson && doc.fields.payloadJson.stringValue;
+        const payload = payloadJson ? JSON.parse(payloadJson) : null;
+        if (payload && Array.isArray(payload.devices)) {
+          handleIncomingPayload(payload, 'Firestore (opshubog)');
+          setConnectionStatus('live', 'Firestore synced');
+          setSyncNote('connected — read ' + payload.devices.length + ' device(s) from Firestore');
+        } else {
+          setConnectionStatus('standby', 'Signed in — cloud copy empty');
+          setSyncNote('signed in; cloud copy has no device list yet');
+        }
+      } catch (err) {
+        setConnectionStatus('error', 'Sync failed');
+        setSyncNote('sync failed: ' + err.message);
+        logAgent('Firestore read failed: ' + err.message, 'error');
+        showToast('Sync failed — see log', 'error');
+      }
+    }
 
-      const incomingList = Array.isArray(data.devices)
-        ? data.devices
-        : Array.isArray(data)
-          ? data
-          : Object.values(data.devices || {});
-
-      if (incomingList.length > 0) {
-        appState.devices = mergeDeviceLists(appState.devices, incomingList);
+    function handleIncomingPayload(payload, sourceLabel) {
+      appState.lastSync = new Date().toISOString();
+      appState.lastSyncSource = sourceLabel;
+      appState.activeSource = sourceLabel;
+      if (payload.devices.length > 0) {
+        appState.devices = mergeDeviceLists(appState.devices, payload.devices);
         saveDevicesToStorage();
         renderTopologyMap();
         renderDevicesTable();
-        logAgent(`Synced ${incomingList.length} devices from ${sourceLabel}.`, 'success');
+        logAgent('Synced ' + payload.devices.length + ' devices from ' + sourceLabel + '.', 'success');
       }
       updateKpis();
     }
 
     async function pushDevicesToFirebase() {
       saveConfigToStorage();
-      const url = buildAuthenticatedFirebaseUrl();
       const btn = document.getElementById('btn-push-firebase');
+      if (!appState.fbUser) {
+        logAgent('Push blocked: not signed in. Tap Sign in with Google first.', 'warn');
+        showToast('Sign in with Google first', 'warn');
+        return;
+      }
+      if (appState.devices.length === 0) {
+        logAgent('Push blocked: local list is empty — refusing to overwrite the cloud copy with nothing.', 'warn');
+        showToast('Nothing to push (empty list)', 'warn');
+        return;
+      }
       btn.disabled = true;
       btn.classList.add('opacity-60');
-
       const payload = {
         updatedAt: new Date().toISOString(),
-        sourceHost: 'opsOg-Hub-Browser-Agent',
+        sourceHost: 'opsOg-Hub',
         count: appState.devices.length,
-        devices: appState.devices
+        devices: appState.devices,
+        nicknames: appState.nicknames
       };
-
-      logAgent(`Executing HTTP PUT to ${url.split('?')[0]} (${appState.devices.length} nodes)...`);
-
       try {
-        const response = await fetch(url, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
+        const res = await firestoreFetch('PATCH', {
+          fields: {
+            payloadJson: { stringValue: JSON.stringify(payload) },
+            updatedAt: { stringValue: payload.updatedAt },
+            count: { integerValue: String(payload.count) }
+          }
         });
-
-        updateHttpBadge(response.status);
-
-        if (!response.ok) {
-          let errDetail = response.statusText;
-          try {
-            const errJson = await response.json();
-            if (errJson && errJson.error) errDetail = errJson.error;
-          } catch (_) {}
-          throw new Error(`HTTP ${response.status}: ${errDetail}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status + ' writing Firestore');
+        // Read back and match before calling it synced (proof, not a toast).
+        const back = await firestoreFetch('GET');
+        if (!back.ok) throw new Error('HTTP ' + back.status + ' on read-back');
+        const doc = await back.json();
+        const backPayload = JSON.parse(doc.fields.payloadJson.stringValue);
+        if (backPayload.updatedAt !== payload.updatedAt || backPayload.count !== payload.count) {
+          throw new Error('Read-back did not match what was pushed');
         }
-
         appState.lastSync = new Date().toISOString();
-        appState.activeSource = 'Firebase PUT Verified';
-        setConnectionStatus('live', 'Firebase Live');
+        appState.lastSyncSource = 'Firestore (opshubog)';
+        appState.activeSource = 'Firestore push verified by read-back';
+        setConnectionStatus('live', 'Firestore synced');
+        setSyncNote('connected — push verified by read-back (' + payload.count + ' devices)');
         updateKpis();
-
-        logAgent(`200 OK — Pushed ${appState.devices.length} devices to opshubog RTDB!`, 'success');
-        showToast(`Pushed ${appState.devices.length} devices to opshubog (200 OK)`, 'success');
+        logAgent('Push verified: Firestore read-back matches (' + payload.count + ' devices).', 'success');
+        showToast('Synced + verified (' + payload.count + ' devices)', 'success');
       } catch (err) {
-        logAgent(`Firebase PUT failed: ${err.message}`, 'error');
-        showToast(`PUT Failed: ${err.message}`, 'error');
+        setConnectionStatus('error', 'Push failed');
+        setSyncNote('push failed: ' + err.message);
+        logAgent('Firestore push failed: ' + err.message, 'error');
+        showToast('Push failed — see log', 'error');
       } finally {
         btn.disabled = false;
         btn.classList.remove('opacity-60');
       }
     }
 
-    // Auto backup / mirror: local changes are pushed to Firebase automatically
-    // (debounced). Never mirrors an empty list, so a cleared cache cannot wipe
-    // the Firebase backup. Incoming Firebase data is never re-pushed (no loop).
+    // Auto backup: local changes push to Firestore automatically (debounced,
+    // only when signed in). Never mirrors an empty list. Incoming Firestore
+    // data is never re-pushed (no loop, no quota burn).
     function scheduleAutoMirror(reason) {
-      if (!appState.liveTelemetryEnabled || appState.devices.length === 0) return;
+      if (!appState.liveTelemetryEnabled || appState.devices.length === 0 || !appState.fbUser) return;
       clearTimeout(appState.autoMirrorTimer);
       appState.autoMirrorTimer = setTimeout(async () => {
         if (appState.isMirroring || appState.devices.length === 0) return;
         appState.isMirroring = true;
         try {
-          logAgent(`Auto backup/mirror to Firebase (${reason})...`);
+          logAgent('Auto backup to Firestore (' + reason + ')...');
           await pushDevicesToFirebase();
         } finally {
           appState.isMirroring = false;
@@ -718,7 +732,7 @@
         scheduleAutoMirror('HP bridge sync');
         showToast(`Synced ${list.length} nodes from HP Server`, 'success');
       } catch (err) {
-        logAgent(`HP Bridge unreachable (${err.name === 'AbortError' ? 'Timeout' : err.message}). Ensure you are on home LAN or use Firebase sync.`, 'warn');
+        logAgent(`HP Bridge unreachable (${err.name === 'AbortError' ? 'Timeout' : err.message}). Needs home LAN and this page opened over http (https pages block http LAN calls).`, 'warn');
         showToast('HP Server unreachable from current network', 'warn');
       }
     }
@@ -847,7 +861,7 @@
     }
 
     // =========================================================================
-    // 6. LIVE RTDB STREAM TOGGLE & TOPOLOGY UPLINK RENDERER (NO FAKE DATA)
+    // 6. AUTO-BACKUP TOGGLE & TOPOLOGY UPLINK RENDERER (NO FAKE DATA)
     // =========================================================================
     function toggleLiveTelemetry() {
       appState.liveTelemetryEnabled = !appState.liveTelemetryEnabled;
@@ -856,15 +870,13 @@
 
       if (appState.liveTelemetryEnabled) {
         dot.className = 'w-2 h-2 rounded-full bg-emerald-300 pulse-dot';
-        label.textContent = 'Live RTDB Stream: ON';
-        connectAndSyncFirebase();
+        label.textContent = 'Auto backup: ON';
+        document.getElementById('btn-live-telemetry').setAttribute('aria-pressed', 'true');
       } else {
         dot.className = 'w-2 h-2 rounded-full bg-slate-400';
-        label.textContent = 'Live RTDB Stream: PAUSED';
-        if (appState.eventSource) appState.eventSource.close();
-        if (appState.pollTimer) clearInterval(appState.pollTimer);
-        setConnectionStatus('standby', 'Paused');
-        logAgent('Live RTDB listener paused.', 'warn');
+        label.textContent = 'Auto backup: PAUSED';
+        document.getElementById('btn-live-telemetry').setAttribute('aria-pressed', 'false');
+        logAgent('Auto backup paused. Manual Connect & Sync / Push + verify still work.', 'warn');
       }
     }
 
@@ -874,7 +886,7 @@
       renderTopologyMap();
       renderDevicesTable();
       updateKpis();
-      logAgent('Purged local cache. Table will only populate from real RTDB/Router data.', 'warn');
+      logAgent('Purged local cache only. Cloud copy in Firestore was not touched.', 'warn');
       showToast('Cleared local cache', 'warn');
     }
 
@@ -1037,7 +1049,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="py-10 px-4 text-center text-slate-400 font-mono text-xs">
-              No matching network devices found. Connect & Sync, Poll HP, or run an Active Subnet Probe.
+              No devices yet. Sign in + Connect & Sync, Poll HP (home LAN, http page), or run the subnet probe.
             </td>
           </tr>`;
         return;
@@ -1113,7 +1125,7 @@
       if (appState.lastSync) {
         const dt = new Date(appState.lastSync);
         document.getElementById('kpi-last-sync').textContent = dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        document.getElementById('kpi-sync-detail').textContent = 'opshubog RTDB synchronized';
+        document.getElementById('kpi-sync-detail').textContent = appState.lastSyncSource || 'Synced';
       }
     }
 
@@ -1142,24 +1154,41 @@
     // =========================================================================
     // 8. EXPORT JSON, COPY HP COMMAND & MODAL UTILITIES
     // =========================================================================
-    function exportJsonBackup() {
+    async function exportJsonBackup() {
+      // Snapshot file for Files / iCloud Drive. This is a point-in-time
+      // copy, NOT live iCloud sync (web pages cannot live-sync via iCloud).
       const payload = {
         exportedAt: new Date().toISOString(),
         hub: 'opsOg Hub',
+        kind: 'snapshot (not live sync)',
+        syncSource: appState.lastSyncSource,
         count: appState.devices.length,
-        devices: appState.devices
+        devices: appState.devices,
+        nicknames: appState.nicknames
       };
+      const stamp = payload.exportedAt.replace(/[:.]/g, '-').slice(0, 19);
+      const filename = 'opsog-snapshot-' + stamp + '.json';
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const file = new File([blob], filename, { type: 'application/json' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'opsOg Hub snapshot' });
+          logAgent('Snapshot shared: ' + filename + ' (save to Files / iCloud Drive).', 'success');
+          return;
+        } catch (err) {
+          if (err.name === 'AbortError') return;
+        }
+      }
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'opsog-network-devices.json';
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      logAgent('Exported opsog-network-devices.json for iCloud Drive backup.', 'success');
-      showToast('Downloaded opsog-network-devices.json', 'success');
+      logAgent('Snapshot downloaded: ' + filename + ' — move it into iCloud Drive in Files if you want it there.', 'success');
+      showToast('Snapshot saved: ' + filename, 'success');
     }
 
     function copyHpAgentCommand() {
@@ -1210,9 +1239,9 @@
         uplinkParent,
         uplinkIp,
         linkBand,
-        state: 'Reachable',
-        latencyMs: 12,
-        kbps: 45,
+        state: 'Stale',
+        latencyMs: null,
+        kbps: null,
         timestamp: new Date().toISOString()
       }]);
 
