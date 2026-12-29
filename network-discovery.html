@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>opsOg Hub — Live Network &amp; Device Discovery Agent</title>
+  <title>opsOg Hub — My Network Map</title>
   <!-- Firebase Auth (free Spark tier) for Firestore sync sign-in -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -166,7 +166,35 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     .ops-badge-info{border-color:rgba(34,211,238,.45);color:#67e8f9;background:rgba(34,211,238,.1)}
     .ops-btn{min-height:44px;padding:.6rem .9rem;border-radius:.75rem;border:1px solid rgba(51,65,85,.9);background:#1e293b;color:#e2e8f0;font-size:.8rem;font-weight:600;cursor:pointer}
     .ops-btn-primary{background:#065f46;border-color:rgba(16,185,129,.6);color:#ecfdf5}
+    .ops-btn:disabled{opacity:.45;cursor:not-allowed}
     .space-y-2>:not([hidden])~:not([hidden]){margin-top:.5rem}
+    /* v2.7 My Network: Nayeli's own Fing replacement (honest by design) */
+    .net-controls{display:grid;grid-template-columns:1fr;gap:.6rem}
+    .net-input,.net-select,.net-textarea{width:100%;min-height:44px;padding:.65rem .8rem;border-radius:.75rem;border:1px solid rgba(51,65,85,.95);background:rgba(2,6,23,.92);color:#e2e8f0;font-size:.875rem}
+    .net-textarea{min-height:110px;resize:vertical;font-family:ui-monospace,monospace;font-size:.8rem;line-height:1.5}
+    .net-input:focus,.net-select:focus,.net-textarea:focus{border-color:#10b981;outline:none}
+    .net-toggle{display:flex;gap:.4rem;flex-wrap:wrap}
+    .net-toggle button{min-height:44px;padding:.55rem .85rem;border-radius:9999px;border:1px solid rgba(51,65,85,.95);background:rgba(2,6,23,.7);color:#cbd5e1;font-size:.8rem;font-weight:600;cursor:pointer}
+    .net-toggle button[aria-pressed="true"]{background:#065f46;border-color:rgba(16,185,129,.65);color:#ecfdf5}
+    .device-grid{display:grid;grid-template-columns:1fr;gap:.75rem}
+    .device-card{border:1px solid rgba(51,65,85,.85);border-radius:1rem;background:rgba(2,6,23,.58);padding:1rem;display:flex;flex-direction:column;gap:.75rem}
+    .device-card.unknown{border-color:rgba(245,158,11,.75);background:rgba(69,26,3,.22)}
+    .device-card h4{margin:0;font-size:1rem;line-height:1.3;color:#fff;overflow-wrap:anywhere}
+    .detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem .8rem;font-size:.78rem}
+    .detail-grid dt{font-family:ui-monospace,monospace;font-size:.65rem;letter-spacing:.04em;text-transform:uppercase;color:#64748b}
+    .detail-grid dd{margin:.1rem 0 0;color:#e2e8f0;overflow-wrap:anywhere}
+    .check-result{border-radius:.75rem;border:1px solid rgba(51,65,85,.85);background:rgba(15,23,42,.75);padding:.65rem .75rem;font-size:.78rem;line-height:1.5;color:#cbd5e1}
+    .check-result.answered{border-color:rgba(16,185,129,.55);color:#a7f3d0}
+    .check-result.didnt-answer{border-color:rgba(245,158,11,.5);color:#fde68a}
+    .topology-list,.topology-list ul{list-style:none;margin:0;padding-left:1rem}
+    .topology-list{padding-left:0}
+    .topology-list li{position:relative;padding:.28rem 0 .28rem .9rem;color:#cbd5e1;font-size:.82rem;line-height:1.45}
+    .topology-list li::before{content:"";position:absolute;left:0;top:.85em;width:.45rem;height:1px;background:#475569}
+    .topology-list ul{border-left:1px solid rgba(71,85,105,.55);margin-left:.25rem}
+    .editor-grid{display:grid;grid-template-columns:1fr;gap:.75rem}
+    .editor-grid label{display:block;font-family:ui-monospace,monospace;font-size:.68rem;letter-spacing:.04em;text-transform:uppercase;color:#94a3b8;margin-bottom:.3rem}
+    @media(min-width:640px){.net-controls{grid-template-columns:minmax(0,1.5fr) minmax(150px,.7fr) minmax(150px,.7fr)}.device-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.editor-grid{grid-template-columns:1fr 1fr}}
+    @media(min-width:1180px){.device-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
     :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
@@ -196,7 +224,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">opsOg Hub</h1>
             <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              NET-DISCOVERY AGENT v2.6
+              MY NETWORK v2.7
             </span>
             <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
               <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -204,7 +232,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            LAN device inventory &amp; subnet probe · syncs to <span class="font-mono text-cyan-300">opshubog</span> Firestore (free tier) after Google sign-in
+            Your own network map — Tailscale bridge, LAN records, imports &amp; measured checks · syncs to <span class="font-mono text-cyan-300">opshubog</span> Firestore (free tier) after Google sign-in
           </p>
         </div>
       </div>
@@ -251,18 +279,18 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         </div>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpi-total" class="text-2xl sm:text-3xl font-bold font-mono text-white">0</span>
-          <span class="text-xs text-slate-400">nodes mapped</span>
+          <span class="text-xs text-slate-400">records mapped</span>
         </div>
       </div>
 
       <div class="glass-card rounded-2xl p-4">
         <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Online / Reachable</span>
-          <span class="text-emerald-400">LIVE</span>
+          <span>Answered a Check</span>
+          <span class="text-emerald-400">MEASURED</span>
         </div>
         <div class="mt-2 flex items-baseline gap-2">
           <span id="kpi-online" class="text-2xl sm:text-3xl font-bold font-mono text-emerald-400">0</span>
-          <span id="kpi-online-pct" class="text-xs font-mono text-emerald-300/80">0%</span>
+          <span id="kpi-online-pct" class="text-xs font-mono text-emerald-300/80">not checked yet</span>
         </div>
       </div>
 
@@ -272,20 +300,124 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
           <span id="kpi-http-status" class="text-slate-400">IDLE</span>
         </div>
         <div class="mt-2">
-          <div id="kpi-last-sync" class="text-sm sm:text-base font-mono font-semibold text-slate-100 truncate">Not connected yet</div>
-          <div id="kpi-sync-detail" class="text-xs text-slate-400 truncate mt-0.5">Sign in with Google to sync</div>
+          <div id="kpi-last-sync" class="text-sm sm:text-base font-mono font-semibold text-slate-100" style="overflow-wrap:anywhere">Not connected yet</div>
+          <div id="kpi-sync-detail" class="text-xs text-slate-400 mt-0.5" style="overflow-wrap:anywhere">Sign in with Google to sync</div>
         </div>
       </div>
 
       <div class="glass-card rounded-2xl p-4">
         <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Active Data Source</span>
+          <span>Current Data Source</span>
           <span id="kpi-throughput-badge" class="text-purple-400">LOCAL UNTIL SYNCED</span>
         </div>
         <div class="mt-2">
-          <div id="kpi-source" class="text-sm sm:text-base font-mono font-semibold text-cyan-300 truncate">Local cache only</div>
-          <div id="kpi-source-sub" class="text-xs text-slate-400 truncate mt-0.5">192.168.1.0/24</div>
+          <div id="kpi-source" class="text-sm sm:text-base font-mono font-semibold text-cyan-300" style="overflow-wrap:anywhere">Local cache only</div>
+          <div id="kpi-source-sub" class="text-xs text-slate-400 mt-0.5" style="overflow-wrap:anywhere">Tailscale + LAN map</div>
         </div>
+      </div>
+    </section>
+
+    <!-- v2.7 My Network: skip Fing, build our own. Honest by design:
+         no ARP scan claims, no background alerts, no Online-as-fact. -->
+    <section id="my-network" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4" aria-labelledby="my-network-heading">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
+        <div>
+          <h2 id="my-network-heading" class="text-base sm:text-lg font-bold text-white">My Network — your own scanner map</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1">A web page can't scan your Wi-Fi like Fing. This map is built from your Tailscale bridge + devices you add + checks Remy runs from inside your network.</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed mt-1">No background scanning or alerts. “New to this hub” is detected only when you import a list or run checks and the result is compared with records already here.</p>
+        </div>
+        <span class="ops-badge ops-badge-info">answered / didn't answer — never guessed</span>
+      </div>
+
+      <p id="net-summary" class="text-xs font-mono text-cyan-300" aria-live="polite">Loading known-device map…</p>
+
+      <div class="net-controls">
+        <div>
+          <label for="net-search" class="block text-[11px] font-mono text-slate-400 mb-1">Search devices</label>
+          <input id="net-search" type="search" class="net-input" placeholder="Name, IP, MAC, owner, room…" oninput="renderNetworkMap()" />
+        </div>
+        <div>
+          <label for="net-filter" class="block text-[11px] font-mono text-slate-400 mb-1">Show</label>
+          <select id="net-filter" class="net-select" onchange="renderNetworkMap()">
+            <option value="ALL">All devices</option>
+            <option value="TAILSCALE">On Tailscale</option>
+            <option value="LAN">Has LAN IP</option>
+            <option value="UNKNOWN">Unknown — identify me</option>
+            <option value="NEEDS_OWNER">Needs owner</option>
+            <option value="ANSWERED">Answered a check</option>
+            <option value="NOT_CHECKED">Not checked yet</option>
+          </select>
+        </div>
+        <div>
+          <label for="net-sort" class="block text-[11px] font-mono text-slate-400 mb-1">Sort cards</label>
+          <select id="net-sort" class="net-select" onchange="renderNetworkMap()">
+            <option value="lastSeen">Last seen, newest first</option>
+            <option value="name">Name A–Z</option>
+            <option value="type">Type, then name</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-mono text-slate-400">Group by</span>
+        <div class="net-toggle" role="group" aria-label="Group device cards">
+          <button type="button" id="group-by-type" aria-pressed="true" onclick="setNetworkGrouping('type')">Type</button>
+          <button type="button" id="group-by-person" aria-pressed="false" onclick="setNetworkGrouping('person')">Person</button>
+        </div>
+        <button type="button" id="btn-check-all" class="ops-btn ops-btn-primary" onclick="checkAllReachability()">Check all with an IP</button>
+        <button type="button" class="ops-btn" onclick="openDeviceEditor('')">+ Add device</button>
+        <a href="#network-import" class="ops-btn" style="display:inline-flex;align-items:center;text-decoration:none">Import Fing / list</a>
+      </div>
+      <p id="network-check-status" class="text-xs font-mono text-slate-400" aria-live="polite">Reachability checks run only when you tap. A phone that doesn't answer may still be online — phones often don't answer web requests.</p>
+
+      <div id="device-cards" class="space-y-5" aria-live="polite"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rounded-xl border border-slate-700/80 p-3.5 space-y-2">
+          <h3 class="text-sm font-bold text-white">Topology list</h3>
+          <p class="text-[11px] text-slate-400 leading-relaxed">Gateway and mesh parents come from records already in this hub. Devices with no recorded uplink are listed that way instead of being attached to a guessed parent.</p>
+          <div id="network-topology-list"></div>
+        </div>
+
+        <div id="network-import" class="rounded-xl border border-slate-700/80 p-3.5 space-y-3">
+          <h3 class="text-sm font-bold text-white">Import Fing, NextDNS, or a pasted list</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">Fing CSV/JSON, a generic JSON snapshot, or one device per line. Name, IP, MAC, and vendor are parsed when present. Imports merge by LAN IP, Tailscale IP, MAC, or Tailscale name and <strong class="text-slate-200">never delete</strong> existing records. An empty import is refused.</p>
+          <div class="flex flex-wrap gap-2">
+            <label class="ops-btn" for="network-import-file" style="display:inline-flex;align-items:center">Import file…</label>
+            <input id="network-import-file" type="file" accept=".csv,.json,.txt,text/csv,application/json,text/plain" class="sr-only" onchange="importNetworkFile(this)" />
+          </div>
+          <div>
+            <label for="network-import-text" class="block text-[11px] font-mono text-slate-400 mb-1">Or paste a device list</label>
+            <textarea id="network-import-text" class="net-textarea" placeholder="Example:&#10;Living Room TV, 192.168.1.55, AA:BB:CC:DD:EE:FF, Samsung&#10;Chromebook 192.168.1.60"></textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="ops-btn ops-btn-primary" onclick="importPastedNetworkList()">Import pasted list</button>
+            <button type="button" class="ops-btn" onclick="document.getElementById('network-import-text').value='';document.getElementById('network-import-status').textContent=''">Clear paste</button>
+          </div>
+          <p id="network-import-status" class="text-xs font-mono text-slate-400" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 space-y-3" aria-labelledby="nextdns-heading">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 id="nextdns-heading" class="text-sm font-bold text-white">NextDNS — what your devices look up</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mt-1">The real logs live in your NextDNS account, not inside this page. This hub does not embed or invent DNS activity. If you export a device/list file from NextDNS later, bring it in through the import above.</p>
+          </div>
+          <span class="ops-badge ops-badge-info">logs stay at NextDNS</span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <a class="ops-btn ops-btn-primary" href="https://my.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Open my.nextdns.io</a>
+          <a class="ops-btn" href="https://test.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Test NextDNS on this device</a>
+        </div>
+        <ol class="text-xs text-slate-300 leading-relaxed space-y-1" style="margin:0;padding-left:1.2rem">
+          <li>In NextDNS, open <strong>Setup → Endpoints</strong> and copy the IPv6 endpoint address.</li>
+          <li>In the Tailscale admin console, open <strong>DNS → Add nameserver → NextDNS</strong>, paste that address, and save.</li>
+          <li>Turn on <strong>Override DNS servers</strong> in Tailscale.</li>
+          <li>On each phone, open Tailscale → Settings → DNS and turn on <strong>Use Tailscale DNS</strong>.</li>
+          <li>Proof: <span class="font-mono text-cyan-300">test.nextdns.io</span> says NextDNS is answering, and the NextDNS logs show the device by name.</li>
+        </ol>
+        <p class="text-[11px] text-amber-300 leading-relaxed">Do not paste your NextDNS config ID or endpoint into this hub or chat — it belongs only in the NextDNS and Tailscale consoles.</p>
       </div>
     </section>
 
@@ -294,7 +426,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-purple-400 pulse-dot"></span>
-          <h2 class="text-sm sm:text-base font-bold text-white">Live Connection Topology — Where Each Device Connects</h2>
+          <h2 class="text-sm sm:text-base font-bold text-white">Connection Topology — Recorded Uplinks</h2>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
           <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">WAN uplink</span>
@@ -367,13 +499,13 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
           <div class="flex items-center justify-between border-b border-slate-800 pb-3">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-              <h2 class="text-sm sm:text-base font-semibold text-white">Browser Active Subnet Probe</h2>
+              <h2 class="text-sm sm:text-base font-semibold text-white">Browser Subnet Probe (home LAN, http page)</h2>
             </div>
             <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">no-cors timing</span>
           </div>
 
           <p class="text-xs text-slate-400 leading-relaxed">
-            Directly probes local LAN IPs from this browser tab using parallel non-blocking <span class="font-mono text-slate-300">fetch</span> timing heuristics, then auto-merges responsive hosts. Note: browsers block http:// LAN probes from an https:// page (mixed content), so the probe and HP poll only work when this page itself is opened over http on the home LAN; otherwise they will report unreachable.
+            Probes local LAN IPs from this browser tab with timed <span class="font-mono text-slate-300">fetch</span> requests. “Answered” means HTTP responded (reply unreadable); a fast reset only suggests a host may be present. Browsers block http:// LAN probes from an https:// page (mixed content), so this probe and the HP poll only work when this page itself is opened over http on the home LAN.
           </p>
 
           <div class="grid grid-cols-3 gap-2.5">
@@ -411,7 +543,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
             </svg>
-            <span>Run Active Subnet Probe</span>
+            <span>Run Subnet Probe</span>
           </button>
           <button id="btn-stop-probe" onclick="stopBrowserSubnetProbe()" disabled class="py-2.5 px-3 rounded-xl bg-slate-800/80 disabled:opacity-40 text-slate-300 hover:bg-rose-950/60 hover:text-rose-300 border border-slate-700 text-xs font-mono transition cursor-pointer">
             Stop
@@ -461,7 +593,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
 
       <div class="rounded-xl border border-slate-700/80 p-3.5 space-y-3" aria-labelledby="vault-heading">
         <h3 id="vault-heading" class="text-sm font-bold text-white">Cold Storage Vault &amp; daily backup</h3>
-        <p class="text-xs text-slate-400 leading-relaxed">Back up now creates <span class="font-mono text-cyan-300">opsog-hub-backup-YYYY-MM-DD.json</span> and opens the share sheet — choose <strong>Save to Files → iCloud Drive</strong>. Import merges a snapshot file into the current list by IP and refuses an empty file, so it can never wipe your list. <span id="last-backup-note">No backup tapped yet on this browser.</span></p>
+        <p class="text-xs text-slate-400 leading-relaxed">Back up now creates <span class="font-mono text-cyan-300">opsog-hub-backup-YYYY-MM-DD.json</span> and opens the share sheet — choose <strong>Save to Files → iCloud Drive</strong>. Import merges a snapshot file into the current list by LAN IP, Tailscale IP, MAC, or Tailscale name and refuses an empty file, so it can never wipe your list. <span id="last-backup-note">No backup tapped yet on this browser.</span></p>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="ops-btn ops-btn-primary" onclick="backupNow()">Back up now</button>
           <button type="button" class="ops-btn" onclick="exportJsonBackup()">Export snapshot</button>
@@ -477,7 +609,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
         <div>
           <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <span>Connected Devices Inventory</span>
+            <span>Device Records Inventory</span>
             <span id="table-count-pill" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
           </h2>
           <p class="text-xs text-slate-400">Click any Friendly Name to customize; it persists locally and in Firestore after sign-in + sync.</p>
@@ -495,9 +627,9 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
 
           <select id="status-filter" aria-label="Filter by state" onchange="renderDevicesTable()" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
             <option value="ALL">All States</option>
-            <option value="Reachable">Reachable</option>
-            <option value="Stale">Stale / Idle</option>
-            <option value="Offline">Offline</option>
+            <option value="Reachable">Answered / reported reachable</option>
+            <option value="Stale">Not recently seen</option>
+            <option value="Offline">Reported offline</option>
           </select>
 
           <button onclick="openAddDeviceModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5 cursor-pointer">
@@ -509,14 +641,14 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       <!-- Responsive Table Wrapper -->
       <div id="devices-table-wrap" class="overflow-x-auto rounded-xl border border-slate-800/90">
         <table class="w-full text-left border-collapse">
-          <caption class="sr-only">Connected devices inventory</caption>
+          <caption class="sr-only">Device records inventory</caption>
           <thead>
             <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
               <th scope="col" class="py-3 px-4">Status</th>
               <th scope="col" class="py-3 px-4">Friendly Name (Editable)</th>
               <th scope="col" class="py-3 px-4">Connected To (Uplink &amp; Band)</th>
               <th scope="col" class="py-3 px-4">IP / MAC Address</th>
-              <th scope="col" class="py-3 px-4">Live Telemetry (RTT / Rate)</th>
+              <th scope="col" class="py-3 px-4">Last Check / Rate</th>
               <th scope="col" class="py-3 px-4">State</th>
               <th scope="col" class="py-3 px-4 text-right">Last Seen</th>
             </tr>
@@ -578,6 +710,48 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     </div>
   </div>
 
+  <!-- Modal: Add / Edit rich My Network device record -->
+  <div id="device-editor-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="device-editor-heading">
+    <div class="glass-card rounded-2xl max-w-2xl w-full p-5 space-y-4 border border-slate-700 shadow-2xl" style="margin:auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 id="device-editor-heading" class="text-base font-bold text-white">Edit device record</h3>
+          <p id="device-editor-seen" class="text-[11px] font-mono text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeDeviceEditor()" aria-label="Close device editor" class="text-slate-400 hover:text-white text-lg leading-none cursor-pointer" style="min-width:44px;min-height:44px">&times;</button>
+      </div>
+      <input id="edit-dev-original-key" type="hidden" />
+      <div class="editor-grid">
+        <div><label for="edit-dev-name">Name</label><input id="edit-dev-name" class="net-input" type="text" placeholder="e.g., Living Room TV" /></div>
+        <div><label for="edit-dev-type">Type</label>
+          <select id="edit-dev-type" class="net-select">
+            <option value="phone">Phone</option><option value="laptop">Laptop</option><option value="chromebook">Chromebook</option>
+            <option value="router">Router / gateway</option><option value="mesh">Mesh point</option><option value="tv">TV</option><option value="other">Other</option>
+          </select>
+        </div>
+        <div><label for="edit-dev-owner">Owner / person</label><input id="edit-dev-owner" class="net-input" type="text" placeholder="Who uses it?" /></div>
+        <div><label for="edit-dev-room">Room</label><input id="edit-dev-room" class="net-input" type="text" placeholder="e.g., Living room" /></div>
+        <div><label for="edit-dev-lan-ip">LAN IP</label><input id="edit-dev-lan-ip" class="net-input" type="text" inputmode="decimal" placeholder="192.168.1.55" /></div>
+        <div><label for="edit-dev-mac">MAC address</label><input id="edit-dev-mac" class="net-input" type="text" placeholder="AA:BB:CC:DD:EE:FF" /></div>
+        <div><label for="edit-dev-tailscale-name">Tailscale name</label><input id="edit-dev-tailscale-name" class="net-input" type="text" placeholder="e.g., mom-15" /></div>
+        <div><label for="edit-dev-tailscale-ip">Tailscale IP</label><input id="edit-dev-tailscale-ip" class="net-input" type="text" inputmode="decimal" placeholder="100.x.x.x" /></div>
+        <div><label for="edit-dev-vendor">Vendor</label><input id="edit-dev-vendor" class="net-input" type="text" placeholder="e.g., Samsung" /></div>
+        <div><label for="edit-dev-source">Source</label>
+          <select id="edit-dev-source" class="net-select">
+            <option value="manual">Manual</option><option value="Tailscale">Tailscale</option><option value="Fing import">Fing import</option>
+            <option value="NextDNS import">NextDNS import</option><option value="Remy check">Remy check</option><option value="existing hub record">Existing hub record</option>
+          </select>
+        </div>
+        <div style="grid-column:1/-1"><label for="edit-dev-notes">Notes</label><textarea id="edit-dev-notes" class="net-textarea" style="min-height:76px" placeholder="Anything that helps identify or reach this device"></textarea></div>
+      </div>
+      <p id="device-editor-status" class="text-xs font-mono text-amber-300" aria-live="polite"></p>
+      <div class="flex flex-wrap justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeviceEditor()" class="ops-btn">Cancel</button>
+        <button type="button" onclick="saveDeviceEditor()" class="ops-btn ops-btn-primary">Save record</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. STATE & HARDWARE OUI / NICKNAME LOOKUP (NO SIMULATED DATA)
@@ -601,6 +775,23 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       '192.168.1.100': { friendlyName: 'HP Headless Server (24/7)', uplinkParent: 'Quantum Fiber Gateway (192.168.1.1)', uplinkIp: '192.168.1.1',   linkBand: 'Wired GbE' }
     };
 
+    // v2.7 known-device seeds. Tailnet names are real enrolled devices;
+    // no LAN IPs or MACs are invented for them. Home records come from
+    // the existing hub and are labeled "verify" where unconfirmed.
+    const SEED_DEVICES = [
+      { name: 'mom-15', type: 'phone', tailscaleName: 'mom-15', source: 'Tailscale', state: 'Stale', statusNote: 'enrolled — reachability not yet proven' },
+      { name: 'iphone-15-pro-max', type: 'phone', tailscaleName: 'iphone-15-pro-max', source: 'Tailscale', state: 'Stale', statusNote: 'enrolled — reachability not yet proven' },
+      { name: 'minis-iphone-1', type: 'phone', tailscaleName: 'minis-iphone-1', source: 'Tailscale', state: 'Stale', statusNote: 'enrolled — reachability not yet proven' },
+      { name: 'jm-iphone', type: 'phone', tailscaleName: 'jm-iphone', source: 'Tailscale', state: 'Stale', statusNote: 'enrolled — reachability not yet proven' },
+      { name: 'muse', type: 'other', owner: 'Remy', tailscaleName: 'muse', source: 'Tailscale', state: 'Stale', statusNote: 'enrolled — reachability not yet proven', notes: 'Remy on your Tailscale bridge (client-only).' },
+      { name: 'Quantum Fiber Gateway', owner: 'Household', type: 'router', lanIp: '192.168.1.1', source: 'existing hub record', state: 'Stale', statusNote: 'gateway IP unconfirmed — not yet checked from this hub', uplinkParent: 'Quantum Fiber ONT / WAN', uplinkIp: 'WAN', linkBand: 'Fiber WAN', notes: 'Gateway IP unconfirmed: this hub has used 192.168.1.1; your Dec 19 plan says 192.168.0.1. Verify in Settings → Wi-Fi → (i).' },
+      { name: '360 WiFi Pod (Main)', owner: 'Household', type: 'mesh', lanIp: '192.168.1.2', source: 'existing hub record', state: 'Stale', statusNote: 'existing hub record — verify', uplinkParent: 'Quantum Fiber Gateway (192.168.1.1)', uplinkIp: '192.168.1.1', linkBand: 'Mesh Backhaul' },
+      { name: 'Google WiFi Mesh Point', owner: 'Household', type: 'mesh', lanIp: '192.168.1.10', source: 'existing hub record', state: 'Stale', statusNote: 'existing hub record — verify', uplinkParent: 'Quantum Fiber Gateway (192.168.1.1)', uplinkIp: '192.168.1.1', linkBand: 'Mesh Bridge' },
+      { name: 'Blink Sync Module 2', owner: 'Household', type: 'other', lanIp: '192.168.1.120', source: 'existing hub record', state: 'Stale', statusNote: 'existing hub record — verify', uplinkParent: 'Quantum Fiber Gateway (192.168.1.1)', uplinkIp: '192.168.1.1', linkBand: '900MHz / Cam Hub' },
+      { name: 'HP Laptop / Server', owner: 'Household', type: 'laptop', lanIp: '192.168.1.100', source: 'existing hub record', state: 'Stale', statusNote: 'existing hub record — verify; Tailscale install pending', uplinkParent: 'Quantum Fiber Gateway (192.168.1.1)', uplinkIp: '192.168.1.1', linkBand: 'Wired GbE', notes: 'HP bridge address used by this hub. Add its Tailscale name/IP after install.' },
+      { name: 'Chromebook', type: 'chromebook', source: 'manual', state: 'Stale', statusNote: 'not yet on Tailscale — install pending', notes: 'Add its LAN IP now if known, and its Tailscale name/IP after install.' }
+    ];
+
     let appState = {
       devices: [],
       nicknames: {},
@@ -612,7 +803,10 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       fbUser: null,
       lastSync: null,
       autoMirrorTimer: null,
-      isMirroring: false
+      isMirroring: false,
+      networkGroupBy: 'type',
+      checkingKeys: new Set(),
+      checkingAll: false
     };
 
     // =========================================================================
@@ -628,13 +822,15 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         if (savedDoc) document.getElementById('firestore-doc').value = savedDoc;
         if (savedHp) document.getElementById('hp-bridge-url').value = savedHp;
 
-        appState.nicknames = savedNicknames;
+        appState.nicknames = savedNicknames || {};
         if (Array.isArray(savedDevices) && savedDevices.length > 0) {
-          appState.devices = mergeDeviceLists([], applyNicknames(savedDevices));
-          appState.activeSource = 'Local cache (not yet synced)';
-          logAgent(`Loaded ${appState.devices.length} last-verified devices from local cache.`);
+          appState.devices = mergeDeviceLists(SEED_DEVICES, applyNicknames(savedDevices));
+          appState.activeSource = 'Local cache + known-device map (not yet synced)';
+          logAgent(`Loaded ${appState.devices.length} device records (local cache merged with the known Tailscale/home map).`);
         } else {
-          logAgent('Zero simulated nodes loaded. Sign in with Google, then Connect & Sync to load from opshubog Firestore.');
+          appState.devices = mergeDeviceLists([], SEED_DEVICES);
+          appState.activeSource = 'Known-device map (not yet synced)';
+          logAgent('Seeded My Network with your enrolled Tailscale devices and existing home records. No LAN IPs or MACs were invented for tailnet phones; reachability is not yet proven.');
         }
 
         ['firestore-doc', 'hp-bridge-url'].forEach(id => {
@@ -776,7 +972,8 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       appState.lastSyncSource = sourceLabel;
       appState.activeSource = sourceLabel;
       if (payload.devices.length > 0) {
-        appState.devices = mergeDeviceLists(appState.devices, payload.devices);
+        if (payload.nicknames && typeof payload.nicknames === 'object') Object.assign(appState.nicknames, payload.nicknames);
+        appState.devices = mergeDeviceLists(appState.devices, payload.devices.map(d => ({ ...d, source: d.source || 'Firestore sync' })));
         saveDevicesToStorage();
         renderTopologyMap();
         renderDevicesTable();
@@ -879,7 +1076,13 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         const data = await res.json();
         const list = Array.isArray(data.devices) ? data.devices : [];
 
-        appState.devices = mergeDeviceLists(appState.devices, list);
+        const seenAt = new Date().toISOString();
+        appState.devices = mergeDeviceLists(appState.devices, list.map(d => ({
+          ...d,
+          source: d.source || 'HP bridge',
+          lastSeen: d.lastSeen || d.timestamp || seenAt,
+          firstSeen: d.firstSeen || d.lastSeen || d.timestamp || seenAt
+        })));
         appState.activeSource = 'Local HP Bridge (192.168.1.100)';
         appState.lastSync = new Date().toISOString();
         saveDevicesToStorage();
@@ -887,9 +1090,9 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         renderDevicesTable();
         updateKpis();
 
-        logAgent(`HP Server Bridge returned ${list.length} live ARP devices.`, 'success');
+        logAgent(`HP Server Bridge returned ${list.length} ARP device record(s); merged by identity, nothing deleted.`, 'success');
         scheduleAutoMirror('HP bridge sync');
-        showToast(`Synced ${list.length} nodes from HP Server`, 'success');
+        showToast(`Merged ${list.length} record(s) from HP Server`, 'success');
       } catch (err) {
         logAgent(`HP Bridge unreachable (${err.name === 'AbortError' ? 'Timeout' : err.message}). Needs home LAN and this page opened over http (https pages block http LAN calls).`, 'warn');
         showToast('HP Server unreachable from current network', 'warn');
@@ -913,6 +1116,8 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       const totalHosts = endHost - startHost + 1;
       let completed = 0;
       let responsiveCount = 0;
+      let answeredCount = 0;
+      let fastResetCount = 0;
 
       logAgent(`Starting active browser probe across ${subnet}.${startHost}–${endHost} (${totalHosts} IPs)...`);
       document.getElementById('probe-status-text').textContent = `Sweeping ${subnet}.${startHost}..${endHost}`;
@@ -935,9 +1140,11 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
           document.getElementById('probe-progress-bar').style.width = `${pct}%`;
           document.getElementById('probe-progress-pct').textContent = `${pct}%`;
 
-          if (result.alive) {
+          if (result.evidence) {
             responsiveCount++;
-            upsertProbedDevice(ip, result.latencyMs);
+            if (result.evidence === 'answered') answeredCount++;
+            if (result.evidence === 'fast-reset') fastResetCount++;
+            upsertProbedDevice(ip, result.latencyMs, result.evidence);
           }
         }));
       }
@@ -950,14 +1157,14 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         document.getElementById('probe-status-text').textContent = 'Probe aborted by user';
         logAgent('Subnet probe aborted.', 'warn');
       } else {
-        document.getElementById('probe-status-text').textContent = `Complete: ${responsiveCount} responsive host(s)`;
-        appState.activeSource = 'Browser Active Probe';
+        document.getElementById('probe-status-text').textContent = `Complete: ${answeredCount} answered HTTP, ${fastResetCount} fast reset(s)`;
+        appState.activeSource = 'Browser subnet probe';
         saveDevicesToStorage();
         renderDevicesTable();
         updateKpis();
-        logAgent(`Active probe finished: ${responsiveCount} responsive local hosts detected.`, 'success');
+        logAgent(`Active probe finished: ${answeredCount} answered HTTP; ${fastResetCount} showed a fast reset (host may be present, HTTP did not answer).`, 'success');
         scheduleAutoMirror('subnet probe');
-        showToast(`Probe complete: ${responsiveCount} live host(s) found`, 'success');
+        showToast(`Probe complete: ${answeredCount} answered, ${fastResetCount} fast reset(s)`, 'success');
       }
     }
 
@@ -981,40 +1188,63 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         });
         clearTimeout(timer);
         const elapsed = Math.max(1, Math.round(performance.now() - start));
-        return { alive: true, latencyMs: elapsed };
+        return { evidence: 'answered', latencyMs: elapsed };
       } catch (err) {
         clearTimeout(timer);
         const elapsed = Math.max(1, Math.round(performance.now() - start));
-        // Fast TCP RST / connection refused (< 380ms) indicates an active host with port 80 closed
-        if (err.name !== 'AbortError' && elapsed < 380) {
-          return { alive: true, latencyMs: elapsed };
+        // Fast TCP RST / connection refused (< 380ms) may indicate a host
+        // with port 80 closed; it is not proof HTTP answered.
+        if (err.name !== 'AbortError' && elapsed < 380 && window.location.protocol !== 'https:') {
+          return { evidence: 'fast-reset', latencyMs: elapsed };
         }
-        return { alive: false, latencyMs: null };
+        return { evidence: null, latencyMs: null };
       }
     }
 
-    function upsertProbedDevice(ip, latencyMs) {
+    function upsertProbedDevice(ip, latencyMs, evidence) {
       const nowIso = new Date().toISOString();
-      const existing = appState.devices.find(d => d.ip === ip);
+      const existing = appState.devices.find(d => d.lanIp === ip || d.ip === ip);
+      const lastCheck = {
+        status: evidence === 'answered' ? 'answered' : 'fast-reset',
+        checkedAt: nowIso,
+        ms: latencyMs,
+        detail: evidence === 'answered'
+          ? 'LAN ' + ip + ' responded · ' + latencyMs + ' ms (reply unreadable).'
+          : 'LAN ' + ip + ' showed a fast connection reset · ' + latencyMs + ' ms; HTTP did not answer.',
+        targets: [{ kind: 'LAN', ip, answered: evidence === 'answered', ms: latencyMs }]
+      };
       if (existing) {
-        existing.state = 'Reachable';
+        existing.state = evidence === 'answered' ? 'Reachable' : 'Stale';
         existing.latencyMs = latencyMs;
-        existing.timestamp = nowIso;
+        existing.lastCheck = lastCheck;
+        existing.source = 'Browser probe';
+        if (!existing.sources.includes('Browser probe')) existing.sources.push('Browser probe');
+        if (evidence === 'answered') {
+          existing.lastSeen = nowIso;
+          existing.timestamp = nowIso;
+          if (!existing.firstSeen) existing.firstSeen = nowIso;
+          existing.statusNote = '';
+        }
       } else {
         const knownMatch = KNOWN_LABELS[ip];
-        appState.devices.push({
+        appState.devices = mergeDeviceLists(appState.devices, [{
+          name: appState.nicknames[ip] || (knownMatch ? knownMatch.friendlyName : 'Unknown device'),
+          lanIp: ip,
           ip,
-          mac: 'ARP-PENDING-ROUTER',
-          friendlyName: appState.nicknames[ip] || (knownMatch ? knownMatch.friendlyName : `Live Host (${ip})`),
-          hostname: `host-${ip.split('.').pop()}.lan`,
-          uplinkParent: knownMatch ? knownMatch.uplinkParent : 'Quantum Fiber Gateway (192.168.1.1)',
-          uplinkIp: knownMatch ? knownMatch.uplinkIp : '192.168.1.1',
+          mac: '',
+          hostname: '',
+          uplinkParent: knownMatch ? knownMatch.uplinkParent : '',
+          uplinkIp: knownMatch ? knownMatch.uplinkIp : '',
           linkBand: knownMatch ? knownMatch.linkBand : 'Detected via Browser Probe',
-          state: 'Reachable',
+          state: evidence === 'answered' ? 'Reachable' : 'Stale',
+          statusNote: evidence === 'answered' ? '' : 'fast reset seen — identify me',
+          source: 'Browser probe',
+          firstSeen: evidence === 'answered' ? nowIso : null,
+          lastSeen: evidence === 'answered' ? nowIso : null,
           latencyMs,
           kbps: null,
-          timestamp: nowIso
-        });
+          lastCheck
+        }]);
       }
       renderTopologyMap();
     }
@@ -1040,13 +1270,12 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     }
 
     function clearCachedDevices() {
-      appState.devices = [];
+      appState.devices = mergeDeviceLists([], SEED_DEVICES);
+      appState.activeSource = 'Known-device map (local cache purged)';
       localStorage.removeItem(STORAGE_KEYS.DEVICES);
-      renderTopologyMap();
-      renderDevicesTable();
-      updateKpis();
-      logAgent('Purged local cache only. Cloud copy in Firestore was not touched.', 'warn');
-      showToast('Cleared local cache', 'warn');
+      refreshDeviceViews();
+      logAgent('Purged local cache only and restored the known-device seed map. Cloud copy in Firestore was not touched.', 'warn');
+      showToast('Cleared local cache; known map restored', 'warn');
     }
 
     function renderTopologyMap() {
@@ -1057,9 +1286,9 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         {
           title: 'Quantum Fiber Gateway',
           ip: '192.168.1.1',
-          badge: 'CORE WAN / DHCP',
+          badge: 'IP UNCONFIRMED',
           accent: 'border-cyan-500/40 bg-cyan-950/20',
-          matcher: d => d.uplinkIp === '192.168.1.1' || d.ip === '192.168.1.1'
+          matcher: d => d.uplinkIp === '192.168.1.1' && d.lanIp !== '192.168.1.1'
         },
         {
           title: '360 WiFi Pod (Main)',
@@ -1087,7 +1316,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       grid.innerHTML = hubs.map(hub => {
         const children = appState.devices.filter(hub.matcher);
         const childTags = children.map(c => {
-          const isOnline = (c.state || '').toLowerCase() === 'reachable';
+          const isOnline = Boolean(c.lastCheck && c.lastCheck.status === 'answered');
           const dot = isOnline ? 'bg-emerald-400' : 'bg-amber-400';
           return `
             <div class="flex items-center justify-between text-[11px] bg-slate-950/80 border border-slate-800/90 rounded-lg px-2.5 py-1.5">
@@ -1095,7 +1324,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
                 <span class="w-1.5 h-1.5 rounded-full ${dot} shrink-0"></span>
                 <span class="text-slate-200 font-medium truncate">${escapeHtml(c.friendlyName || c.ip)}</span>
               </div>
-              <span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHtml(c.linkBand || c.ip)}</span>
+              <span class="font-mono text-[10px] text-slate-400 shrink-0">${escapeHtml(c.linkBand || c.lanIp || c.tailscaleName || '')}</span>
             </div>
           `;
         }).join('');
@@ -1112,7 +1341,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
               </span>
             </div>
             <div class="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
-              ${childTags || '<div class="text-[11px] font-mono text-slate-500">No downstream clients</div>'}
+              ${childTags || '<div class="text-[11px] font-mono text-slate-500">No downstream records</div>'}
             </div>
           </div>
         `;
@@ -1120,66 +1349,837 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     }
 
     // =========================================================================
-    // 7. MERGE, NICKNAMES & HOUSEHOLD SEED HELPERS
+    // 7. RICH DEVICE RECORDS, IDENTITY MERGE & NICKNAMES (v2.7)
+    // Identity = LAN IP, Tailscale IP, MAC, Tailscale name, then a
+    // meaningful device name/hostname. Merging never deletes a record.
     // =========================================================================
+    function cleanStr(value) {
+      return value === null || value === undefined ? '' : String(value).trim();
+    }
+
+    function firstField(obj, aliases) {
+      if (!obj || typeof obj !== 'object') return '';
+      const byLower = {};
+      Object.keys(obj).forEach(k => { byLower[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = obj[k]; });
+      for (const alias of aliases) {
+        const value = byLower[alias.toLowerCase().replace(/[^a-z0-9]/g, '')];
+        if (value !== null && value !== undefined && cleanStr(value) !== '') return value;
+      }
+      return '';
+    }
+
+    function isIpv4(value) {
+      const parts = cleanStr(value).split('.');
+      return parts.length === 4 && parts.every(p => /^\d{1,3}$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+    }
+
+    function normalizeMac(value) {
+      const raw = cleanStr(value);
+      const hex = raw.replace(/[^0-9a-f]/gi, '').toUpperCase();
+      if (/^[0-9A-F]{12}$/.test(hex)) return hex.match(/.{2}/g).join(':');
+      return raw;
+    }
+
+    function isRealMac(value) {
+      return /^[0-9A-F]{2}(:[0-9A-F]{2}){5}$/.test(normalizeMac(value));
+    }
+
+    function isGenericDeviceName(name) {
+      const n = cleanStr(name).toLowerCase();
+      return !n || n === 'unknown' || n === 'unknown device' || /^host\s+\d+\.\d+\.\d+\.\d+$/.test(n) ||
+        /^live host\s*\(/.test(n) || /^host-\d+\.lan$/.test(n) || isIpv4(n);
+    }
+
+    function inferDeviceType(raw, name) {
+      const declared = cleanStr(firstField(raw, ['type', 'deviceType', 'device type', 'category'])).toLowerCase();
+      const haystack = [declared, name, firstField(raw, ['hostname', 'hostName']), firstField(raw, ['vendor', 'manufacturer', 'brand'])]
+        .join(' ').toLowerCase();
+      if (['phone', 'laptop', 'chromebook', 'router', 'mesh', 'tv', 'other'].includes(declared)) return declared;
+      if (/chromebook/.test(haystack)) return 'chromebook';
+      if (/iphone|android|phone|pixel|galaxy/.test(haystack)) return 'phone';
+      if (/gateway|router|ont|modem/.test(haystack)) return 'router';
+      if (/mesh|wifi pod|wi-fi pod|access point/.test(haystack)) return 'mesh';
+      if (/\btv\b|television|roku|fire tv|chromecast|apple tv/.test(haystack)) return 'tv';
+      if (/laptop|macbook|notebook|hp server|headless server|desktop|computer/.test(haystack)) return 'laptop';
+      return 'other';
+    }
+
+    function validIsoOrNull(value) {
+      const text = cleanStr(value);
+      if (!text) return null;
+      const date = new Date(text);
+      return Number.isNaN(date.getTime()) ? null : date.toISOString();
+    }
+
+    function normalizeDevice(raw, fallbackSource) {
+      if (!raw || typeof raw !== 'object') return null;
+      let lanIp = cleanStr(firstField(raw, ['lanIp', 'lanIP', 'LAN IP']));
+      let tailscaleIp = cleanStr(firstField(raw, ['tailscaleIp', 'tailscaleIP', 'Tailscale IP', 'tailnetIp']));
+      const legacyIp = cleanStr(firstField(raw, ['ip', 'IPAddress', 'ipAddress', 'IP Address', 'ipv4', 'address']));
+      const source = cleanStr(firstField(raw, ['source'])) || fallbackSource || 'existing hub record';
+      if (!isIpv4(lanIp)) lanIp = '';
+      if (!isIpv4(tailscaleIp)) tailscaleIp = '';
+      if (isIpv4(legacyIp) && legacyIp !== tailscaleIp && !lanIp) {
+        if (/tailscale/i.test(source) && /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(legacyIp) && !tailscaleIp) tailscaleIp = legacyIp;
+        else lanIp = legacyIp;
+      }
+      const tailscaleName = cleanStr(firstField(raw, ['tailscaleName', 'Tailscale Name', 'tailnetName', 'magicDnsName']));
+      let name = cleanStr(firstField(raw, ['name', 'friendlyName', 'friendly name', 'deviceName', 'device name', 'label']));
+      const hostname = cleanStr(firstField(raw, ['hostname', 'hostName', 'host name']));
+      if (!name && hostname && hostname.toLowerCase() !== 'unknown') name = hostname;
+      if (!name) name = tailscaleName || (lanIp ? 'Host ' + lanIp : 'Unknown device');
+      const known = lanIp ? KNOWN_LABELS[lanIp] : null;
+      if (isGenericDeviceName(name) && known) name = known.friendlyName;
+      const macRaw = cleanStr(firstField(raw, ['mac', 'macAddress', 'MAC Address', 'hardwareAddress']));
+      const mac = isRealMac(macRaw) ? normalizeMac(macRaw) : '';
+      const firstSeen = validIsoOrNull(firstField(raw, ['firstSeen', 'first_seen', 'first seen']));
+      const lastSeen = validIsoOrNull(firstField(raw, ['lastSeen', 'last_seen', 'last seen', 'timestamp', 'updatedAt']));
+      const rawCheck = raw.lastCheck && typeof raw.lastCheck === 'object' ? raw.lastCheck : null;
+      const lastCheck = rawCheck && cleanStr(rawCheck.status) ? {
+        status: cleanStr(rawCheck.status),
+        checkedAt: validIsoOrNull(rawCheck.checkedAt) || lastSeen,
+        ms: Number.isFinite(Number(rawCheck.ms)) && rawCheck.ms !== null ? Number(rawCheck.ms) : null,
+        detail: cleanStr(rawCheck.detail),
+        targets: Array.isArray(rawCheck.targets) ? rawCheck.targets : []
+      } : null;
+      const owner = cleanStr(firstField(raw, ['owner', 'person', 'assignedTo', 'assigned to']));
+      const sources = Array.isArray(raw.sources) ? raw.sources.map(cleanStr).filter(Boolean) : [];
+      if (source && !sources.includes(source)) sources.push(source);
+      return {
+        name,
+        friendlyName: name,
+        type: inferDeviceType(raw, name),
+        owner,
+        person: owner,
+        room: cleanStr(firstField(raw, ['room', 'location'])),
+        lanIp,
+        ip: lanIp,
+        mac,
+        tailscaleName,
+        tailscaleIp,
+        vendor: cleanStr(firstField(raw, ['vendor', 'manufacturer', 'brand'])),
+        hostname: hostname && hostname.toLowerCase() !== 'unknown' ? hostname : '',
+        notes: cleanStr(firstField(raw, ['notes', 'note', 'description'])),
+        source,
+        sources,
+        firstSeen,
+        lastSeen,
+        timestamp: lastSeen,
+        state: cleanStr(firstField(raw, ['state', 'status'])) || 'Stale',
+        statusNote: cleanStr(firstField(raw, ['statusNote', 'status note'])),
+        uplinkParent: cleanStr(firstField(raw, ['uplinkParent', 'uplink', 'connectedTo'])) || (known ? known.uplinkParent : ''),
+        uplinkIp: cleanStr(firstField(raw, ['uplinkIp', 'uplinkIP'])) || (known ? known.uplinkIp : ''),
+        linkBand: cleanStr(firstField(raw, ['linkBand', 'band', 'interface', 'connection'])) || (known ? known.linkBand : ''),
+        latencyMs: raw.latencyMs === null || raw.latencyMs === undefined || raw.latencyMs === '' ? null : Number(raw.latencyMs),
+        kbps: raw.kbps === null || raw.kbps === undefined || raw.kbps === '' ? null : Number(raw.kbps),
+        lastCheck
+      };
+    }
+
+    function deviceIdentityKeys(device) {
+      const d = normalizeDevice(device, device && device.source) || {};
+      const keys = [];
+      if (d.lanIp) keys.push('lan:' + d.lanIp);
+      if (d.tailscaleIp) keys.push('tsip:' + d.tailscaleIp);
+      if (d.mac) keys.push('mac:' + d.mac);
+      if (d.tailscaleName) keys.push('tsname:' + d.tailscaleName.toLowerCase());
+      if (d.hostname && !isGenericDeviceName(d.hostname)) keys.push('host:' + d.hostname.toLowerCase());
+      if (d.name && !isGenericDeviceName(d.name)) keys.push('name:' + d.name.toLowerCase());
+      return keys;
+    }
+
+    function deviceKey(device) {
+      const keys = deviceIdentityKeys(device);
+      return keys[0] || ('name:' + cleanStr(device && device.name).toLowerCase());
+    }
+
+    function sameDevice(a, b) {
+      const bKeys = new Set(deviceIdentityKeys(b));
+      return deviceIdentityKeys(a).some(k => bKeys.has(k));
+    }
+
+    function earliestIso(a, b) {
+      if (!a) return b || null;
+      if (!b) return a;
+      return new Date(a) <= new Date(b) ? a : b;
+    }
+
+    function latestIso(a, b) {
+      if (!a) return b || null;
+      if (!b) return a;
+      return new Date(a) >= new Date(b) ? a : b;
+    }
+
+    function mergeTwoDevices(prevRaw, incomingRaw) {
+      const prev = normalizeDevice(prevRaw, prevRaw && prevRaw.source);
+      const inc = normalizeDevice(incomingRaw, prev ? prev.source : 'existing hub record');
+      if (!prev) return inc;
+      if (!inc) return prev;
+      const nickname = appState.nicknames[deviceKey(prev)] || appState.nicknames[deviceKey(inc)] ||
+        (prev.lanIp && appState.nicknames[prev.lanIp]) || (inc.lanIp && appState.nicknames[inc.lanIp]) ||
+        (prev.mac && appState.nicknames[prev.mac]) || (inc.mac && appState.nicknames[inc.mac]) ||
+        (prev.tailscaleName && appState.nicknames[prev.tailscaleName]) ||
+        (inc.tailscaleName && appState.nicknames[inc.tailscaleName]);
+      let name = prev.name;
+      if (nickname) name = nickname;
+      else if (!isGenericDeviceName(inc.name) && (isGenericDeviceName(prev.name) || /manual|fing|tailscale|remy|snapshot|nextdns/i.test(inc.source))) name = inc.name;
+      const pick = field => cleanStr(inc[field]) || cleanStr(prev[field]);
+      let notes = pick('notes');
+      if (prev.notes && inc.notes && prev.notes !== inc.notes && !inc.notes.includes(prev.notes) && /unconfirmed|verify/i.test(prev.notes)) {
+        notes = inc.notes + ' · ' + prev.notes;
+      }
+      const firstSeen = earliestIso(prev.firstSeen, inc.firstSeen);
+      const lastSeen = latestIso(prev.lastSeen, inc.lastSeen);
+      let lastCheck = prev.lastCheck;
+      if (inc.lastCheck && (!lastCheck || new Date(inc.lastCheck.checkedAt || 0) >= new Date(lastCheck.checkedAt || 0))) lastCheck = inc.lastCheck;
+      let state = inc.state || prev.state || 'Stale';
+      if (lastCheck && lastCheck.status === 'answered') state = 'Reachable';
+      else if (lastCheck) state = 'Stale';
+      const sources = Array.from(new Set([].concat(prev.sources || [], inc.sources || [], [inc.source]).filter(Boolean)));
+      const owner = pick('owner');
+      const lanIp = inc.lanIp || prev.lanIp;
+      return {
+        ...prev,
+        ...inc,
+        name,
+        friendlyName: name,
+        type: inc.type !== 'other' ? inc.type : prev.type,
+        owner,
+        person: owner,
+        room: pick('room'),
+        lanIp,
+        ip: lanIp,
+        mac: inc.mac || prev.mac,
+        tailscaleName: pick('tailscaleName'),
+        tailscaleIp: inc.tailscaleIp || prev.tailscaleIp,
+        vendor: pick('vendor'),
+        hostname: pick('hostname'),
+        notes,
+        source: inc.source || prev.source,
+        sources,
+        firstSeen,
+        lastSeen,
+        timestamp: lastSeen,
+        state,
+        statusNote: lastCheck && lastCheck.status === 'answered' ? '' : (inc.statusNote || prev.statusNote),
+        uplinkParent: pick('uplinkParent'),
+        uplinkIp: pick('uplinkIp'),
+        linkBand: pick('linkBand'),
+        latencyMs: inc.latencyMs !== null && Number.isFinite(inc.latencyMs) ? inc.latencyMs : prev.latencyMs,
+        kbps: inc.kbps !== null && Number.isFinite(inc.kbps) ? inc.kbps : prev.kbps,
+        lastCheck
+      };
+    }
+
     function mergeDeviceLists(currentList, incomingList) {
-      const map = new Map();
-      currentList.forEach(d => map.set(d.ip, { ...d }));
-
-      incomingList.forEach(raw => {
-        const ip = raw.ip || raw.IPAddress;
-        if (!ip) return;
-        const prev = map.get(ip) || {};
-        const known = KNOWN_LABELS[ip];
-
-        const resolvedName =
-          appState.nicknames[ip] ||
-          (raw.mac && appState.nicknames[raw.mac.toUpperCase()]) ||
-          raw.friendlyName ||
-          prev.friendlyName ||
-          (known ? known.friendlyName : (raw.hostname && raw.hostname !== 'Unknown' ? raw.hostname : `Host ${ip}`));
-
-        map.set(ip, {
-          ip,
-          mac: raw.mac || prev.mac || 'Unknown',
-          friendlyName: resolvedName,
-          hostname: (raw.hostname && raw.hostname !== 'Unknown') ? raw.hostname : (prev.hostname || 'Unknown'),
-          uplinkParent: raw.uplinkParent || prev.uplinkParent || (known ? known.uplinkParent : 'Quantum Fiber Gateway (192.168.1.1)'),
-          uplinkIp: raw.uplinkIp || prev.uplinkIp || (known ? known.uplinkIp : '192.168.1.1'),
-          linkBand: raw.linkBand || prev.linkBand || (known ? known.linkBand : (raw.interface || 'DHCP Client')),
-          state: raw.state || prev.state || 'Reachable',
-          latencyMs: raw.latencyMs !== undefined ? raw.latencyMs : (prev.latencyMs ?? null),
-          kbps: raw.kbps !== undefined ? raw.kbps : (prev.kbps ?? null),
-          timestamp: raw.timestamp || new Date().toISOString()
-        });
+      const result = [];
+      const add = raw => {
+        const normalized = normalizeDevice(raw, raw && raw.source);
+        if (!normalized) return;
+        const index = result.findIndex(existing => sameDevice(existing, normalized));
+        if (index >= 0) result[index] = mergeTwoDevices(result[index], raw);
+        else result.push(normalized);
+      };
+      (Array.isArray(currentList) ? currentList : []).forEach(add);
+      (Array.isArray(incomingList) ? incomingList : []).forEach(add);
+      return result.sort((a, b) => {
+        const aIp = a.lanIp ? ipToNumber(a.lanIp) : Number.MAX_SAFE_INTEGER;
+        const bIp = b.lanIp ? ipToNumber(b.lanIp) : Number.MAX_SAFE_INTEGER;
+        return aIp - bIp || a.name.localeCompare(b.name);
       });
-
-      return Array.from(map.values()).sort((a, b) => ipToNumber(a.ip) - ipToNumber(b.ip));
     }
 
     function applyNicknames(list) {
-      return list.map(d => {
-        const custom = appState.nicknames[d.ip] || (d.mac && appState.nicknames[d.mac.toUpperCase()]);
-        return custom ? { ...d, friendlyName: custom } : d;
+      return (Array.isArray(list) ? list : []).map(raw => {
+        const d = normalizeDevice(raw, raw && raw.source);
+        if (!d) return raw;
+        const custom = appState.nicknames[deviceKey(d)] || appState.nicknames[d.lanIp] ||
+          appState.nicknames[d.tailscaleIp] || appState.nicknames[d.mac] || appState.nicknames[d.tailscaleName];
+        return custom ? { ...d, name: custom, friendlyName: custom } : d;
       });
     }
 
-    function updateDeviceNickname(ip, mac, newName) {
-      const trimmed = newName.trim();
-      if (!trimmed) return;
-      appState.nicknames[ip] = trimmed;
-      if (mac && mac !== 'Unknown' && mac !== 'ARP-UNRESOLVED') {
-        appState.nicknames[mac.toUpperCase()] = trimmed;
-      }
-      const target = appState.devices.find(d => d.ip === ip);
-      if (target) {
-        target.friendlyName = trimmed;
-      }
-      saveDevicesToStorage();
+    function findDeviceByKey(key) {
+      const decoded = decodeURIComponent(cleanStr(key));
+      return appState.devices.find(d => deviceKey(d) === decoded || d.lanIp === decoded || d.ip === decoded ||
+        d.tailscaleIp === decoded || d.mac === decoded || d.tailscaleName === decoded);
+    }
+
+    function refreshDeviceViews() {
       renderTopologyMap();
-      logAgent(`Updated nickname for ${ip} -> "${trimmed}"`);
+      renderDevicesTable();
+      updateKpis();
+    }
+
+    function updateDeviceNickname(key, mac, newName) {
+      const trimmed = cleanStr(newName);
+      if (!trimmed) return;
+      const target = findDeviceByKey(key) || appState.devices.find(d => mac && d.mac === normalizeMac(mac));
+      if (!target) return;
+      appState.nicknames[deviceKey(target)] = trimmed;
+      if (target.lanIp) appState.nicknames[target.lanIp] = trimmed;
+      if (target.mac) appState.nicknames[target.mac] = trimmed;
+      if (target.tailscaleName) appState.nicknames[target.tailscaleName] = trimmed;
+      target.name = trimmed;
+      target.friendlyName = trimmed;
+      saveDevicesToStorage();
+      refreshDeviceViews();
+      logAgent(`Updated nickname for ${target.lanIp || target.tailscaleName || target.name} -> "${trimmed}"`);
       scheduleAutoMirror('nickname change');
       showToast(`Saved nickname: ${trimmed}`, 'success');
+    }
+
+    // =========================================================================
+    // 7b. MY NETWORK CARDS, TOPOLOGY, CHECKS, IMPORT & EDITOR (v2.7)
+    // =========================================================================
+    function deviceTypeLabel(type) {
+      return { phone: 'Phones', laptop: 'Laptops', chromebook: 'Chromebooks', router: 'Router / gateway', mesh: 'Mesh points', tv: 'TVs', other: 'Other devices' }[type] || 'Other devices';
+    }
+
+    function formatSeen(value) {
+      if (!value) return 'Not recorded';
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? 'Not recorded' : date.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    }
+
+    function isUnknownDevice(device) {
+      return !cleanStr(device.owner) && isGenericDeviceName(device.name);
+    }
+
+    function deviceTargets(device) {
+      const targets = [];
+      if (isIpv4(device.tailscaleIp)) targets.push({ kind: 'Tailscale', ip: device.tailscaleIp });
+      if (isIpv4(device.lanIp) && device.lanIp !== device.tailscaleIp) targets.push({ kind: 'LAN', ip: device.lanIp });
+      return targets;
+    }
+
+    function deviceCheckText(device) {
+      const check = device.lastCheck;
+      if (check && check.status === 'answered') {
+        return 'Answered · ' + (check.ms !== null ? check.ms + ' ms' : 'time not recorded') + ' · ' + formatSeen(check.checkedAt) + (check.detail ? ' — ' + check.detail : '');
+      }
+      if (check && check.status === 'didnt-answer') {
+        return "Didn't answer · " + formatSeen(check.checkedAt) + ' — no response from this browser. It may still be online; phones often don\'t answer web requests.' + (check.detail ? ' ' + check.detail : '');
+      }
+      if (check && check.status === 'fast-reset') {
+        return 'Fast connection reset seen · ' + (check.ms !== null ? check.ms + ' ms' : '') + ' · ' + formatSeen(check.checkedAt) + ' — a host may be present, but HTTP did not answer.';
+      }
+      if (device.statusNote) return device.statusNote + '.';
+      if (!deviceTargets(device).length) return 'Not checked yet — add a Tailscale IP or LAN IP in Edit details to run a browser check.';
+      return 'Not checked yet — tap Check reachability.';
+    }
+
+    function setNetworkGrouping(groupBy) {
+      appState.networkGroupBy = groupBy === 'person' ? 'person' : 'type';
+      document.getElementById('group-by-type').setAttribute('aria-pressed', String(appState.networkGroupBy === 'type'));
+      document.getElementById('group-by-person').setAttribute('aria-pressed', String(appState.networkGroupBy === 'person'));
+      renderNetworkMap();
+    }
+
+    function renderNetworkMap() {
+      const container = document.getElementById('device-cards');
+      if (!container) return;
+      const query = cleanStr(document.getElementById('net-search').value).toLowerCase();
+      const filter = document.getElementById('net-filter').value;
+      const sort = document.getElementById('net-sort').value;
+      const tailnetCount = appState.devices.filter(d => d.tailscaleName || d.tailscaleIp || /tailscale/i.test(d.source)).length;
+      const answeredCount = appState.devices.filter(d => d.lastCheck && d.lastCheck.status === 'answered').length;
+      const unknownCount = appState.devices.filter(isUnknownDevice).length;
+      const needsOwnerCount = appState.devices.filter(d => !cleanStr(d.owner)).length;
+      document.getElementById('net-summary').textContent =
+        appState.devices.length + ' records · ' + tailnetCount + ' on Tailscale · ' + answeredCount + ' answered a check · ' +
+        unknownCount + ' unknown · ' + needsOwnerCount + ' need an owner';
+
+      const filtered = appState.devices.filter(d => {
+        const haystack = [d.name, d.type, d.owner, d.room, d.lanIp, d.mac, d.tailscaleName, d.tailscaleIp, d.vendor, d.hostname, d.notes, d.source]
+          .join(' ').toLowerCase();
+        if (query && !haystack.includes(query)) return false;
+        if (filter === 'TAILSCALE') return Boolean(d.tailscaleName || d.tailscaleIp || /tailscale/i.test(d.source));
+        if (filter === 'LAN') return Boolean(d.lanIp);
+        if (filter === 'UNKNOWN') return isUnknownDevice(d);
+        if (filter === 'NEEDS_OWNER') return !cleanStr(d.owner);
+        if (filter === 'ANSWERED') return Boolean(d.lastCheck && d.lastCheck.status === 'answered');
+        if (filter === 'NOT_CHECKED') return !d.lastCheck;
+        return true;
+      });
+
+      const sorted = filtered.slice().sort((a, b) => {
+        if (sort === 'name') return a.name.localeCompare(b.name);
+        if (sort === 'type') return deviceTypeLabel(a.type).localeCompare(deviceTypeLabel(b.type)) || a.name.localeCompare(b.name);
+        const aTime = a.lastSeen ? new Date(a.lastSeen).getTime() : 0;
+        const bTime = b.lastSeen ? new Date(b.lastSeen).getTime() : 0;
+        return bTime - aTime || a.name.localeCompare(b.name);
+      });
+
+      if (!sorted.length) {
+        container.innerHTML = '<p class="text-sm text-slate-400">No devices match this search/filter. Clear the search or import/add a device.</p>';
+        renderNetworkTopology();
+        return;
+      }
+
+      const groups = new Map();
+      sorted.forEach(d => {
+        const label = appState.networkGroupBy === 'person' ? (cleanStr(d.owner) || 'No owner recorded') : deviceTypeLabel(d.type);
+        if (!groups.has(label)) groups.set(label, []);
+        groups.get(label).push(d);
+      });
+
+      const typeOrder = ['Phones', 'Laptops', 'Chromebooks', 'Router / gateway', 'Mesh points', 'TVs', 'Other devices'];
+      const orderedGroups = Array.from(groups.entries()).sort((a, b) => {
+        if (appState.networkGroupBy === 'type') return typeOrder.indexOf(a[0]) - typeOrder.indexOf(b[0]);
+        if (a[0] === 'No owner recorded') return 1;
+        if (b[0] === 'No owner recorded') return -1;
+        return a[0].localeCompare(b[0]);
+      });
+      container.innerHTML = orderedGroups.map(([label, devices]) => `
+        <div>
+          <h3 class="text-xs font-mono uppercase tracking-wider text-slate-400 mb-2">${escapeHtml(label)} · ${devices.length}</h3>
+          <div class="device-grid">
+            ${devices.map(d => {
+              const key = encodeURIComponent(deviceKey(d));
+              const unknown = isUnknownDevice(d);
+              const targets = deviceTargets(d);
+              const checking = appState.checkingKeys.has(deviceKey(d));
+              const checkClass = d.lastCheck && d.lastCheck.status === 'answered' ? 'answered' : (d.lastCheck ? 'didnt-answer' : '');
+              const detail = (term, value) => `<div><dt>${term}</dt><dd>${escapeHtml(value || 'Not recorded')}</dd></div>`;
+              return `
+              <article class="device-card${unknown ? ' unknown' : ''}" aria-label="${escapeHtml(d.name)}">
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <h4>${escapeHtml(d.name)}</h4>
+                    <p class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(deviceTypeLabel(d.type).replace(/s$/, ''))}${d.vendor ? ' · ' + escapeHtml(d.vendor) : ''}</p>
+                  </div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${unknown ? '<span class="ops-badge">Unknown — identify me</span>' : ''}
+                    ${(d.tailscaleName || d.tailscaleIp) ? '<span class="ops-badge ops-badge-info">Tailscale</span>' : ''}
+                    ${!cleanStr(d.owner) && !unknown ? '<span class="ops-badge">needs owner</span>' : ''}
+                  </div>
+                </div>
+                <dl class="detail-grid">
+                  ${detail('LAN IP', d.lanIp)}
+                  ${detail('MAC', d.mac)}
+                  ${detail('Tailscale name', d.tailscaleName)}
+                  ${detail('Tailscale IP', d.tailscaleIp)}
+                  ${detail('Owner / person', d.owner)}
+                  ${detail('Room', d.room)}
+                  ${detail('First seen', d.firstSeen ? formatSeen(d.firstSeen) : '')}
+                  ${detail('Last seen', d.lastSeen ? formatSeen(d.lastSeen) : '')}
+                  ${detail('Source', (d.sources && d.sources.length ? d.sources.join(', ') : d.source))}
+                  ${detail('Uplink', d.uplinkParent)}
+                </dl>
+                ${d.notes ? `<p class="text-xs text-slate-400 leading-relaxed">${escapeHtml(d.notes)}</p>` : ''}
+                <p class="check-result ${checkClass}">${escapeHtml(deviceCheckText(d))}</p>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="ops-btn ops-btn-primary" ${(!targets.length || checking) ? 'disabled' : ''} onclick="checkDeviceReachability('${key}')" aria-label="Check reachability for ${escapeHtml(d.name)}">${checking ? 'Checking…' : (targets.length ? 'Check reachability' : 'Add IP to check')}</button>
+                  <button type="button" class="ops-btn" onclick="openDeviceEditor('${key}')" aria-label="Edit details for ${escapeHtml(d.name)}">Edit details</button>
+                </div>
+              </article>`;
+            }).join('')}
+          </div>
+        </div>`).join('');
+      renderNetworkTopology();
+    }
+
+    function renderNetworkTopology() {
+      const el = document.getElementById('network-topology-list');
+      if (!el) return;
+      const gateway = appState.devices.find(d => d.type === 'router') || appState.devices.find(d => d.lanIp === '192.168.1.1' || d.lanIp === '192.168.0.1');
+      const mesh = appState.devices.filter(d => d.type === 'mesh');
+      const tailnet = appState.devices.filter(d => d.tailscaleName || d.tailscaleIp);
+      const homeDevices = appState.devices.filter(d => d !== gateway && d.type !== 'mesh' && (d.lanIp || d.uplinkParent));
+      const childList = parentIp => homeDevices.filter(d => parentIp && d.uplinkIp === parentIp);
+      const assigned = new Set();
+      const item = d => {
+        assigned.add(deviceKey(d));
+        return `<li><strong class="text-slate-100">${escapeHtml(d.name)}</strong>${d.lanIp ? ' <span class="font-mono text-cyan-300">' + escapeHtml(d.lanIp) + '</span>' : ''}${d.linkBand ? ' · ' + escapeHtml(d.linkBand) : ''}</li>`;
+      };
+      const meshHtml = mesh.map(m => {
+        const children = childList(m.lanIp);
+        return `<li><strong class="text-slate-100">${escapeHtml(m.name)}</strong>${m.lanIp ? ' <span class="font-mono text-cyan-300">' + escapeHtml(m.lanIp) + '</span>' : ''}${children.length ? '<ul>' + children.map(item).join('') + '</ul>' : ''}</li>`;
+      }).join('');
+      const gatewayChildren = gateway ? childList(gateway.lanIp) : [];
+      const unassigned = homeDevices.filter(d => !assigned.has(deviceKey(d)) && !gatewayChildren.includes(d));
+      el.innerHTML = `
+        <ul class="topology-list">
+          <li><strong class="text-white">${escapeHtml(gateway ? gateway.name : 'Gateway not recorded')}</strong>
+            ${gateway && gateway.lanIp ? '<span class="font-mono text-cyan-300">' + escapeHtml(gateway.lanIp) + '</span> <span class="ops-badge">IP unconfirmed</span>' : ''}
+            <ul>
+              ${meshHtml}
+              ${gatewayChildren.map(item).join('')}
+            </ul>
+          </li>
+          ${unassigned.length ? '<li><strong class="text-slate-100">LAN devices — uplink not recorded</strong><ul>' + unassigned.map(item).join('') + '</ul></li>' : ''}
+          <li><strong class="text-white">Tailscale bridge</strong> <span class="text-slate-400">(reachable from away once each device answers; enrollment alone is not proof)</span>
+            <ul>${tailnet.length ? tailnet.map(d => '<li><strong class="text-slate-100">' + escapeHtml(d.tailscaleName || d.name) + '</strong>' + (d.tailscaleIp ? ' <span class="font-mono text-cyan-300">' + escapeHtml(d.tailscaleIp) + '</span>' : ' · Tailscale IP not recorded yet') + '</li>').join('') : '<li>No tailnet devices recorded</li>'}</ul>
+          </li>
+        </ul>`;
+    }
+
+    async function probeAddress(ip) {
+      const started = performance.now();
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2500);
+      try {
+        await fetch('http://' + ip + '/', { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+        return { answered: true, ms: Math.max(1, Math.round(performance.now() - started)), detail: 'responded (reply unreadable)' };
+      } catch (err) {
+        const ms = Math.max(1, Math.round(performance.now() - started));
+        const mixed = window.location.protocol === 'https:' ? ' This https page may also be blocked by the browser from calling http addresses.' : '';
+        return { answered: false, ms, detail: (err.name === 'AbortError' ? 'timed out after 2.5s.' : 'connection did not complete.') + mixed };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function checkDeviceReachability(encodedKey, options) {
+      const device = findDeviceByKey(encodedKey);
+      const statusEl = document.getElementById('network-check-status');
+      if (!device) return null;
+      const targets = deviceTargets(device);
+      if (!targets.length) {
+        if (statusEl) statusEl.textContent = device.name + ': no Tailscale IP or LAN IP recorded yet. Tap Edit details and add one before checking.';
+        return { device, answered: false, skipped: true };
+      }
+      const key = deviceKey(device);
+      if (appState.checkingKeys.has(key)) return null;
+      appState.checkingKeys.add(key);
+      renderNetworkMap();
+      const results = [];
+      for (const target of targets) {
+        const result = await probeAddress(target.ip);
+        results.push({ ...target, ...result });
+        if (result.answered) break;
+      }
+      const answered = results.find(r => r.answered);
+      const checkedAt = new Date().toISOString();
+      device.lastCheck = {
+        status: answered ? 'answered' : 'didnt-answer',
+        checkedAt,
+        ms: answered ? answered.ms : (results.length ? results[results.length - 1].ms : null),
+        detail: answered
+          ? answered.kind + ' ' + answered.ip + ' responded · ' + answered.ms + ' ms (reply unreadable).'
+          : results.map(r => r.kind + ' ' + r.ip + ': ' + r.detail).join(' '),
+        targets: results
+      };
+      if (answered) {
+        device.state = 'Reachable';
+        device.statusNote = '';
+        device.lastSeen = checkedAt;
+        device.timestamp = checkedAt;
+        if (!device.firstSeen) device.firstSeen = checkedAt;
+        device.latencyMs = answered.ms;
+      } else {
+        device.state = 'Stale';
+      }
+      appState.checkingKeys.delete(key);
+      saveDevicesToStorage();
+      refreshDeviceViews();
+      if (!options || !options.quiet) {
+        if (statusEl) statusEl.textContent = device.name + ': ' + deviceCheckText(device);
+        logAgent('Reachability check — ' + device.name + ': ' + (answered ? 'answered' : "didn't answer") + '.', answered ? 'success' : 'warn');
+        scheduleAutoMirror('reachability check');
+      }
+      return { device, answered: Boolean(answered), skipped: false };
+    }
+
+    async function checkAllReachability() {
+      if (appState.checkingAll) return;
+      const statusEl = document.getElementById('network-check-status');
+      const eligible = appState.devices.filter(d => deviceTargets(d).length);
+      const noAddress = appState.devices.length - eligible.length;
+      if (!eligible.length) {
+        statusEl.textContent = 'No device has a Tailscale IP or LAN IP recorded yet, so there is nothing this browser can check. Add IPs in Edit details or import a Fing list.';
+        return;
+      }
+      appState.checkingAll = true;
+      const button = document.getElementById('btn-check-all');
+      button.disabled = true;
+      const answeredBefore = new Set(appState.devices.filter(d => d.lastCheck && d.lastCheck.status === 'answered').map(deviceKey));
+      let completed = 0;
+      let answeredCount = 0;
+      const queue = eligible.slice();
+      statusEl.textContent = 'Checking ' + eligible.length + ' device(s) with an IP…';
+      const worker = async () => {
+        while (queue.length) {
+          const device = queue.shift();
+          const result = await checkDeviceReachability(encodeURIComponent(deviceKey(device)), { quiet: true });
+          completed++;
+          if (result && result.answered) answeredCount++;
+          statusEl.textContent = 'Checked ' + completed + ' of ' + eligible.length + ' · ' + answeredCount + ' answered so far…';
+        }
+      };
+      await Promise.all([worker(), worker(), worker(), worker()]);
+      const newlyAnswered = appState.devices
+        .filter(d => d.lastCheck && d.lastCheck.status === 'answered' && !answeredBefore.has(deviceKey(d)))
+        .map(d => d.name);
+      appState.checkingAll = false;
+      button.disabled = false;
+      statusEl.textContent = 'Check complete: ' + answeredCount + ' answered, ' + (eligible.length - answeredCount) + " didn't answer, " + noAddress + ' skipped (no IP recorded).' +
+        (newlyAnswered.length ? ' First time answering in this hub (comparison with prior checks only): ' + newlyAnswered.join(', ') + '.' : '') +
+        " A device that didn't answer may still be online.";
+      logAgent(statusEl.textContent, answeredCount ? 'success' : 'warn');
+      scheduleAutoMirror('check all reachability');
+    }
+
+    function parseCsvRows(text) {
+      const firstLine = text.split(/\r?\n/).find(line => line.trim()) || '';
+      const counts = { ',': (firstLine.match(/,/g) || []).length, ';': (firstLine.match(/;/g) || []).length, '\t': (firstLine.match(/\t/g) || []).length };
+      const delimiter = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+      const rows = [];
+      let row = [];
+      let cell = '';
+      let quoted = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (quoted) {
+          if (ch === '"' && next === '"') { cell += '"'; i++; }
+          else if (ch === '"') quoted = false;
+          else cell += ch;
+        } else if (ch === '"') quoted = true;
+        else if (ch === delimiter) { row.push(cell.trim()); cell = ''; }
+        else if (ch === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
+        else if (ch !== '\r') cell += ch;
+      }
+      row.push(cell.trim());
+      if (row.some(Boolean)) rows.push(row);
+      return rows.filter(r => r.some(Boolean));
+    }
+
+    function recordFromImportObject(obj, sourceLabel) {
+      if (!obj || typeof obj !== 'object') return null;
+      let targetIp = '';
+      const target = cleanStr(firstField(obj, ['target', 'url', 'endpoint']));
+      const ipMatch = target.match(/\d{1,3}(?:\.\d{1,3}){3}/);
+      if (ipMatch) targetIp = ipMatch[0];
+      const record = {
+        name: cleanStr(firstField(obj, ['name', 'friendlyName', 'friendly name', 'deviceName', 'device name', 'device', 'label', 'hostname', 'hostName', 'host name'])),
+        type: cleanStr(firstField(obj, ['type', 'deviceType', 'device type', 'category'])),
+        owner: cleanStr(firstField(obj, ['owner', 'person', 'assignedTo', 'assigned to'])),
+        room: cleanStr(firstField(obj, ['room', 'location'])),
+        lanIp: cleanStr(firstField(obj, ['lanIp', 'lanIP', 'LAN IP', 'ip', 'IPAddress', 'ipAddress', 'IP Address', 'ipv4'])) || targetIp,
+        mac: cleanStr(firstField(obj, ['mac', 'macAddress', 'MAC Address', 'hardwareAddress'])),
+        tailscaleName: cleanStr(firstField(obj, ['tailscaleName', 'Tailscale Name', 'tailnetName', 'magicDnsName'])),
+        tailscaleIp: cleanStr(firstField(obj, ['tailscaleIp', 'tailscaleIP', 'Tailscale IP', 'tailnetIp'])),
+        vendor: cleanStr(firstField(obj, ['vendor', 'manufacturer', 'brand'])),
+        hostname: cleanStr(firstField(obj, ['hostname', 'hostName', 'host name'])),
+        notes: cleanStr(firstField(obj, ['notes', 'note', 'description'])),
+        firstSeen: firstField(obj, ['firstSeen', 'first_seen', 'first seen']),
+        lastSeen: firstField(obj, ['lastSeen', 'last_seen', 'last seen', 'timestamp']),
+        state: cleanStr(firstField(obj, ['state', 'status'])),
+        statusNote: cleanStr(firstField(obj, ['statusNote', 'status note'])),
+        uplinkParent: cleanStr(firstField(obj, ['uplinkParent', 'uplink', 'connectedTo'])),
+        uplinkIp: cleanStr(firstField(obj, ['uplinkIp', 'uplinkIP'])),
+        linkBand: cleanStr(firstField(obj, ['linkBand', 'band', 'interface', 'connection'])),
+        source: cleanStr(firstField(obj, ['source'])) || sourceLabel,
+        sources: Array.isArray(obj.sources) ? obj.sources : undefined,
+        lastCheck: obj.lastCheck
+      };
+      if (!record.name && !record.lanIp && !record.mac && !record.tailscaleName && !record.tailscaleIp) return null;
+      return record;
+    }
+
+    function extractJsonRecords(data, sourceLabel) {
+      let list = [];
+      if (Array.isArray(data)) list = data;
+      else if (data && typeof data === 'object') {
+        const arrayKeys = ['devices', 'hosts', 'clients', 'results', 'networkDevices', 'network_devices'];
+        const key = arrayKeys.find(k => Array.isArray(data[k]));
+        if (key) list = data[key];
+        else {
+          const nested = Object.values(data).find(v => Array.isArray(v) && v.length && typeof v[0] === 'object');
+          list = nested || [data];
+        }
+      }
+      return list.map(obj => recordFromImportObject(obj, sourceLabel)).filter(Boolean);
+    }
+
+    function parseImportText(text, sourceLabel) {
+      const trimmed = cleanStr(text);
+      if (!trimmed) return [];
+      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+        return extractJsonRecords(JSON.parse(trimmed), sourceLabel);
+      }
+      const rows = parseCsvRows(trimmed);
+      if (!rows.length) return [];
+      const header = rows[0].map(c => c.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      const headerWords = ['name', 'devicename', 'hostname', 'ip', 'ipaddress', 'ipv4', 'mac', 'macaddress', 'vendor', 'manufacturer', 'type', 'devicetype', 'owner', 'room'];
+      const hasHeader = header.some(h => headerWords.includes(h));
+      if (hasHeader) {
+        return rows.slice(1).map(cells => {
+          const obj = {};
+          rows[0].forEach((heading, index) => { obj[heading] = cells[index] || ''; });
+          return recordFromImportObject(obj, sourceLabel);
+        }).filter(Boolean);
+      }
+      return rows.map(cells => {
+        if (cells.length > 1) {
+          const ip = cells.find(c => isIpv4(c)) || '';
+          const mac = cells.find(c => isRealMac(c)) || '';
+          const rest = cells.filter(c => c !== ip && c !== mac && cleanStr(c));
+          return recordFromImportObject({ name: rest[0] || '', vendor: rest[1] || '', lanIp: ip, mac }, sourceLabel);
+        }
+        const line = cells[0];
+        const ipMatch = line.match(/\b\d{1,3}(?:\.\d{1,3}){3}\b/);
+        const macMatch = line.match(/\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/i) || line.match(/\b[0-9a-f]{2}(?:-[0-9a-f]{2}){5}\b/i);
+        const name = line
+          .replace(ipMatch ? ipMatch[0] : '', '')
+          .replace(macMatch ? macMatch[0] : '', '')
+          .replace(/^[\s,;|·-]+|[\s,;|·-]+$/g, '')
+          .trim();
+        return recordFromImportObject({ name, lanIp: ipMatch ? ipMatch[0] : '', mac: macMatch ? macMatch[0] : '' }, sourceLabel);
+      }).filter(Boolean);
+    }
+
+    function importRecords(records, sourceLabel, statusElementId) {
+      const statusEl = document.getElementById(statusElementId || 'network-import-status');
+      const usable = (Array.isArray(records) ? records : []).filter(r => r && (r.name || r.lanIp || r.mac || r.tailscaleName || r.tailscaleIp));
+      if (!usable.length) {
+        const message = 'Import refused: no devices with a name, IP, MAC, or Tailscale name were found. Current list untouched.';
+        if (statusEl) statusEl.textContent = message;
+        logAgent(message, 'warn');
+        return null;
+      }
+      let working = appState.devices.slice();
+      let added = 0;
+      let updated = 0;
+      const addedNames = [];
+      usable.forEach(record => {
+        const normalized = normalizeDevice({ ...record, source: record.source || sourceLabel }, sourceLabel);
+        const exists = working.some(existing => sameDevice(existing, normalized));
+        if (exists) updated++;
+        else { added++; addedNames.push(normalized.name); }
+        working = mergeDeviceLists(working, [{ ...record, source: record.source || sourceLabel }]);
+      });
+      const beforeCount = appState.devices.length;
+      appState.devices = working;
+      saveDevicesToStorage();
+      refreshDeviceViews();
+      const message = 'Import complete (' + sourceLabel + '): ' + added + ' added, ' + updated + ' updated/merged; list ' + beforeCount + ' → ' + appState.devices.length + '. Nothing was deleted.' +
+        (addedNames.length ? ' New to this hub in this import comparison: ' + addedNames.join(', ') + '.' : '');
+      if (statusEl) statusEl.textContent = message;
+      logAgent(message, 'success');
+      showToast('Imported: ' + added + ' added, ' + updated + ' merged', 'success');
+      scheduleAutoMirror('device import');
+      return { added, updated, addedNames };
+    }
+
+    async function importNetworkFile(input) {
+      const file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      const lowerName = file.name.toLowerCase();
+      const sourceLabel = lowerName.includes('fing') ? 'Fing import' : (lowerName.includes('nextdns') ? 'NextDNS import' : 'file import');
+      try {
+        const records = parseImportText(await file.text(), sourceLabel);
+        importRecords(records, sourceLabel, 'network-import-status');
+      } catch (err) {
+        const message = 'Import failed: ' + err.message + '. Current list untouched.';
+        document.getElementById('network-import-status').textContent = message;
+        logAgent(message, 'error');
+      }
+    }
+
+    function importPastedNetworkList() {
+      const text = document.getElementById('network-import-text').value;
+      try {
+        const records = parseImportText(text, 'pasted list');
+        importRecords(records, 'pasted list', 'network-import-status');
+      } catch (err) {
+        const message = 'Import failed: ' + err.message + '. Current list untouched.';
+        document.getElementById('network-import-status').textContent = message;
+        logAgent(message, 'error');
+      }
+    }
+
+    function ensureSourceOption(source) {
+      const select = document.getElementById('edit-dev-source');
+      if (source && !Array.from(select.options).some(option => option.value === source)) {
+        const option = document.createElement('option');
+        option.value = source;
+        option.textContent = source;
+        select.appendChild(option);
+      }
+    }
+
+    function openDeviceEditor(encodedKey) {
+      const device = encodedKey ? findDeviceByKey(encodedKey) : null;
+      document.getElementById('device-editor-heading').textContent = device ? 'Edit device record' : 'Add device record';
+      document.getElementById('device-editor-seen').textContent = device
+        ? 'First seen: ' + formatSeen(device.firstSeen) + ' · Last seen: ' + formatSeen(device.lastSeen)
+        : 'First/last seen stay “not recorded” until a check answers or an import provides them.';
+      document.getElementById('edit-dev-original-key').value = device ? deviceKey(device) : '';
+      document.getElementById('edit-dev-name').value = device ? device.name : '';
+      document.getElementById('edit-dev-type').value = device ? device.type : 'other';
+      document.getElementById('edit-dev-owner').value = device ? device.owner : '';
+      document.getElementById('edit-dev-room').value = device ? device.room : '';
+      document.getElementById('edit-dev-lan-ip').value = device ? device.lanIp : '';
+      document.getElementById('edit-dev-mac').value = device ? device.mac : '';
+      document.getElementById('edit-dev-tailscale-name').value = device ? device.tailscaleName : '';
+      document.getElementById('edit-dev-tailscale-ip').value = device ? device.tailscaleIp : '';
+      document.getElementById('edit-dev-vendor').value = device ? device.vendor : '';
+      ensureSourceOption(device ? device.source : 'manual');
+      document.getElementById('edit-dev-source').value = device ? device.source : 'manual';
+      document.getElementById('edit-dev-notes').value = device ? device.notes : '';
+      document.getElementById('device-editor-status').textContent = '';
+      document.getElementById('device-editor-modal').classList.remove('hidden');
+      document.getElementById('edit-dev-name').focus();
+    }
+
+    function closeDeviceEditor() {
+      document.getElementById('device-editor-modal').classList.add('hidden');
+    }
+
+    function saveDeviceEditor() {
+      const statusEl = document.getElementById('device-editor-status');
+      const originalKey = document.getElementById('edit-dev-original-key').value;
+      const original = originalKey ? findDeviceByKey(encodeURIComponent(originalKey)) : null;
+      const name = cleanStr(document.getElementById('edit-dev-name').value);
+      const lanIp = cleanStr(document.getElementById('edit-dev-lan-ip').value);
+      const tailscaleIp = cleanStr(document.getElementById('edit-dev-tailscale-ip').value);
+      const mac = cleanStr(document.getElementById('edit-dev-mac').value);
+      const tailscaleName = cleanStr(document.getElementById('edit-dev-tailscale-name').value);
+      if (!name && !tailscaleName && !lanIp && !tailscaleIp && !mac) {
+        statusEl.textContent = 'Add at least a name, Tailscale name, IP, or MAC.';
+        return;
+      }
+      if (lanIp && !isIpv4(lanIp)) { statusEl.textContent = 'LAN IP must look like 192.168.1.55.'; return; }
+      if (tailscaleIp && !isIpv4(tailscaleIp)) { statusEl.textContent = 'Tailscale IP must look like 100.x.x.x.'; return; }
+      if (mac && !isRealMac(mac)) { statusEl.textContent = 'MAC must look like AA:BB:CC:DD:EE:FF.'; return; }
+      let statusNote = original ? original.statusNote : 'added manually — not yet checked';
+      if ((tailscaleName || tailscaleIp) && /install pending/i.test(statusNote)) statusNote = 'enrolled — reachability not yet proven';
+      const record = {
+        ...(original || {}),
+        name: name || tailscaleName || ('Host ' + (lanIp || tailscaleIp)),
+        friendlyName: name || tailscaleName || ('Host ' + (lanIp || tailscaleIp)),
+        type: document.getElementById('edit-dev-type').value,
+        owner: cleanStr(document.getElementById('edit-dev-owner').value),
+        room: cleanStr(document.getElementById('edit-dev-room').value),
+        lanIp,
+        ip: lanIp,
+        mac: mac ? normalizeMac(mac) : '',
+        tailscaleName,
+        tailscaleIp,
+        vendor: cleanStr(document.getElementById('edit-dev-vendor').value),
+        source: document.getElementById('edit-dev-source').value || 'manual',
+        notes: cleanStr(document.getElementById('edit-dev-notes').value),
+        statusNote
+      };
+      const rest = original ? appState.devices.filter(d => d !== original) : appState.devices.slice();
+      appState.devices = mergeDeviceLists(rest, [record]);
+      const saved = appState.devices.find(d => sameDevice(d, record));
+      if (saved && record.name) {
+        appState.nicknames[deviceKey(saved)] = record.name;
+        if (saved.lanIp) appState.nicknames[saved.lanIp] = record.name;
+        if (saved.mac) appState.nicknames[saved.mac] = record.name;
+        if (saved.tailscaleName) appState.nicknames[saved.tailscaleName] = record.name;
+      }
+      saveDevicesToStorage();
+      refreshDeviceViews();
+      closeDeviceEditor();
+      logAgent('Saved device record: ' + record.name + '.', 'success');
+      showToast('Saved ' + record.name, 'success');
+      scheduleAutoMirror('device record saved');
     }
 
     // =========================================================================
@@ -1187,19 +2187,15 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     // =========================================================================
     function renderDevicesTable() {
       const tbody = document.getElementById('devices-tbody');
+      if (!tbody) return;
       const query = document.getElementById('search-input').value.trim().toLowerCase();
       const filter = document.getElementById('status-filter').value;
 
       const filtered = appState.devices.filter(d => {
         const matchesFilter = filter === 'ALL' || (d.state || '').toLowerCase() === filter.toLowerCase();
-        const matchesQuery = !query ||
-          (d.ip && d.ip.toLowerCase().includes(query)) ||
-          (d.mac && d.mac.toLowerCase().includes(query)) ||
-          (d.friendlyName && d.friendlyName.toLowerCase().includes(query)) ||
-          (d.uplinkParent && d.uplinkParent.toLowerCase().includes(query)) ||
-          (d.linkBand && d.linkBand.toLowerCase().includes(query)) ||
-          (d.hostname && d.hostname.toLowerCase().includes(query));
-        return matchesFilter && matchesQuery;
+        const haystack = [d.name, d.friendlyName, d.type, d.owner, d.room, d.lanIp, d.ip, d.mac, d.tailscaleName, d.tailscaleIp,
+          d.vendor, d.uplinkParent, d.linkBand, d.hostname, d.notes, d.source].join(' ').toLowerCase();
+        return matchesFilter && (!query || haystack.includes(query));
       });
 
       document.getElementById('table-count-pill').textContent = filtered.length;
@@ -1208,27 +2204,41 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         tbody.innerHTML = `
           <tr>
             <td colspan="7" class="py-10 px-4 text-center text-slate-400 font-mono text-xs">
-              No devices yet. Sign in + Connect & Sync, Poll HP (home LAN, http page), or run the subnet probe.
+              No records match. Clear the search/filter, import a Fing list, or add a device in My Network.
             </td>
           </tr>`;
+        renderNetworkMap();
         return;
       }
 
       tbody.innerHTML = filtered.map(dev => {
-        const stateNorm = (dev.state || 'Reachable').toLowerCase();
-        let dotClass = 'bg-emerald-400 pulse-dot';
-        let badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-        if (stateNorm === 'stale' || stateNorm === 'delay') {
-          dotClass = 'bg-amber-400';
-          badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        const answered = Boolean(dev.lastCheck && dev.lastCheck.status === 'answered');
+        const stateNorm = (dev.state || 'Stale').toLowerCase();
+        let dotClass = 'bg-amber-400';
+        let badgeClass = 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+        let stateLabel = 'Not recently seen';
+        if (answered) {
+          dotClass = 'bg-emerald-400 pulse-dot';
+          badgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+          stateLabel = 'Answered a check';
+        } else if (stateNorm === 'reachable') {
+          dotClass = 'bg-cyan-400';
+          badgeClass = 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+          stateLabel = 'Reported reachable';
         } else if (stateNorm === 'offline') {
           dotClass = 'bg-rose-500';
           badgeClass = 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+          stateLabel = 'Reported offline';
         }
 
-        const latencyTag = dev.latencyMs ? `<span class="text-emerald-300 font-semibold">${dev.latencyMs}ms</span>` : `<span class="text-slate-500">--</span>`;
-        const rateTag = dev.kbps ? `<span class="text-cyan-300 ml-2">${dev.kbps} kbps</span>` : `<span class="text-slate-500 ml-2">0 kbps</span>`;
-        const timeStr = dev.timestamp ? formatRelativeTime(dev.timestamp) : 'Just now';
+        const checkMs = dev.lastCheck && dev.lastCheck.ms !== null ? dev.lastCheck.ms : dev.latencyMs;
+        const latencyTag = checkMs ? `<span class="text-emerald-300 font-semibold">${checkMs}ms</span>` : `<span class="text-slate-500">--</span>`;
+        const rateTag = dev.kbps ? `<span class="text-cyan-300 ml-2">${dev.kbps} kbps</span>` : `<span class="text-slate-500 ml-2">rate not recorded</span>`;
+        const timeStr = dev.lastSeen ? formatRelativeTime(dev.lastSeen) : 'Not recorded';
+        const key = encodeURIComponent(deviceKey(dev));
+        const primaryAddress = dev.lanIp || dev.tailscaleIp || dev.tailscaleName || 'Address not recorded';
+        const secondaryAddress = dev.lanIp && dev.tailscaleIp ? 'Tailscale ' + dev.tailscaleIp : (dev.mac || (dev.tailscaleName && dev.lanIp ? 'Tailscale ' + dev.tailscaleName : 'MAC not recorded'));
+        const subtitle = [dev.hostname, dev.type, dev.owner].filter(Boolean).join(' · ') || 'Details not recorded';
 
         return `
           <tr class="hover:bg-slate-800/40 transition-colors group">
@@ -1240,46 +2250,49 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
             <td class="py-3 px-4">
               <input
                 type="text"
-                value="${escapeHtml(dev.friendlyName || dev.hostname || dev.ip)}"
-                onchange="updateDeviceNickname('${escapeHtml(dev.ip)}', '${escapeHtml(dev.mac || '')}', this.value)"
-                aria-label="Friendly name for ${escapeHtml(dev.ip)}"
+                value="${escapeHtml(dev.name || dev.friendlyName || primaryAddress)}"
+                onchange="updateDeviceNickname('${key}', '${escapeHtml(dev.mac || '')}', this.value)"
+                aria-label="Friendly name for ${escapeHtml(dev.name || primaryAddress)}"
                 class="bg-transparent hover:bg-slate-900/80 focus:bg-slate-950 border border-transparent hover:border-slate-700 focus:border-emerald-500 rounded-lg px-2 py-1 text-white font-medium text-xs sm:text-sm w-full max-w-[220px] focus:outline-none transition"
               />
-              <div class="text-[11px] font-mono text-slate-500 px-2">${escapeHtml(dev.hostname || 'Unknown')}</div>
+              <div class="text-[11px] font-mono text-slate-500 px-2">${escapeHtml(subtitle)}</div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
               <div class="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
-                <span>↳ ${escapeHtml(dev.uplinkParent || 'Quantum Fiber Gateway')}</span>
+                <span>↳ ${escapeHtml(dev.uplinkParent || (dev.tailscaleName ? 'Tailscale bridge' : 'Uplink not recorded'))}</span>
               </div>
-              <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(dev.linkBand || 'Wi-Fi / LAN')}</div>
+              <div class="text-[11px] font-mono text-slate-400 mt-0.5">${escapeHtml(dev.linkBand || dev.source || 'Link not recorded')}</div>
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
-              <div class="font-mono text-xs text-cyan-300">${escapeHtml(dev.ip)}</div>
-              <div class="font-mono text-[11px] text-slate-400">${escapeHtml(dev.mac || 'Unknown')}</div>
+              <div class="font-mono text-xs text-cyan-300">${escapeHtml(primaryAddress)}</div>
+              <div class="font-mono text-[11px] text-slate-400">${escapeHtml(secondaryAddress)}</div>
             </td>
             <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">
               ${latencyTag} ${rateTag}
             </td>
             <td class="py-3 px-4 whitespace-nowrap">
               <span class="px-2 py-0.5 text-[11px] font-mono rounded-md border ${badgeClass}">
-                ${escapeHtml(dev.state || 'Reachable')}
+                ${escapeHtml(stateLabel)}
               </span>
             </td>
             <td class="py-3 px-4 text-right font-mono text-xs text-slate-400 whitespace-nowrap">${timeStr}</td>
           </tr>
         `;
       }).join('');
+      renderNetworkMap();
     }
 
     function updateKpis() {
       const total = appState.devices.length;
-      const online = appState.devices.filter(d => (d.state || '').toLowerCase() === 'reachable').length;
-      const pct = total > 0 ? Math.round((online / total) * 100) : 0;
+      const answered = appState.devices.filter(d => d.lastCheck && d.lastCheck.status === 'answered').length;
+      const checked = appState.devices.filter(d => d.lastCheck).length;
+      const tailnet = appState.devices.filter(d => d.tailscaleName || d.tailscaleIp).length;
 
       document.getElementById('kpi-total').textContent = total;
-      document.getElementById('kpi-online').textContent = online;
-      document.getElementById('kpi-online-pct').textContent = `${pct}% online`;
+      document.getElementById('kpi-online').textContent = answered;
+      document.getElementById('kpi-online-pct').textContent = checked ? ('of ' + checked + ' checked') : 'not checked yet';
       document.getElementById('kpi-source').textContent = appState.activeSource;
+      document.getElementById('kpi-source-sub').textContent = tailnet + ' on Tailscale · gateway IP unconfirmed';
 
       if (appState.lastSync) {
         const dt = new Date(appState.lastSync);
@@ -1323,7 +2336,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       return {
         exportedAt: new Date().toISOString(),
         hub: 'opsOg Hub',
-        version: '2.6',
+        version: '2.7',
         kind: kindLabel,
         syncSource: appState.lastSyncSource,
         count: appState.devices.length,
@@ -1387,32 +2400,15 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       input.value = '';
       if (!file) return;
       try {
-        const data = JSON.parse(await file.text());
-        let incoming = [];
-        if (Array.isArray(data.devices)) incoming = data.devices;
-        else if (Array.isArray(data.hosts)) {
-          // Dec 19 v3.6 snapshot shape: keep only hosts carrying a real IP.
-          incoming = data.hosts.map(h => {
-            const m = String(h.target || '').match(/\d{1,3}(?:\.\d{1,3}){3}/);
-            return m ? { ip: m[0], friendlyName: h.name || m[0], hostname: h.name || 'Unknown', state: 'Stale', timestamp: data.export_timestamp || new Date().toISOString() } : null;
-          }).filter(Boolean);
-        }
-        incoming = incoming.filter(d => d && (d.ip || d.IPAddress));
-        if (incoming.length === 0) {
-          vaultStatus('Import refused: that file has no devices with IPs. Current list untouched.');
-          logAgent('Vault import refused: empty/no-IP snapshot. List untouched.', 'warn');
-          return;
-        }
-        const before = appState.devices.length;
-        if (data.nicknames && typeof data.nicknames === 'object') {
+        const text = await file.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (err) { data = null; }
+        if (data && data.nicknames && typeof data.nicknames === 'object') {
           Object.assign(appState.nicknames, data.nicknames);
         }
-        appState.devices = mergeDeviceLists(appState.devices, incoming);
-        saveDevicesToStorage();
-        renderTopologyMap(); renderDevicesTable(); updateKpis();
-        vaultStatus('Imported ' + incoming.length + ' device(s) by IP; list went ' + before + ' → ' + appState.devices.length + '. Nothing was deleted. Push + verify to sync it to Firestore.');
-        logAgent('Vault import merged ' + incoming.length + ' device(s) by IP (' + before + ' -> ' + appState.devices.length + ').', 'success');
-        scheduleAutoMirror('vault import');
+        const records = parseImportText(text, 'snapshot import');
+        const result = importRecords(records, 'snapshot import', 'vault-status');
+        if (result) vaultStatus(document.getElementById('vault-status').textContent + ' Push + verify to sync it to Firestore.');
       } catch (err) {
         vaultStatus('Import failed: ' + err.message + '. Current list untouched.');
         logAgent('Vault import failed: ' + err.message, 'error');
@@ -1425,7 +2421,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         const k = localStorage.key(i);
         if (k && k.indexOf('opsog') === 0) { keys++; bytes += k.length + (localStorage.getItem(k) || '').length; }
       }
-      const text = 'Measured just now: ' + keys + ' opsOg key(s), ~' + bytes + ' bytes in this browser; ' + appState.devices.length + ' device(s) in the current list. IndexedDB is not used by v2.6 (the v3.6 plan named it; not built).';
+      const text = 'Measured just now: ' + keys + ' opsOg key(s), ~' + bytes + ' bytes in this browser; ' + appState.devices.length + ' device(s) in the current list. IndexedDB is not used by this hub (the v3.6 plan named it; not built).';
       const el = document.getElementById('storage-inspector');
       if (el) el.textContent = text;
       const note = document.getElementById('local-persistence-note');
@@ -1470,6 +2466,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       const payload = {
         exportedAt: new Date().toISOString(),
         hub: 'opsOg Hub',
+        version: '2.7',
         kind: 'snapshot (not live sync)',
         syncSource: appState.lastSyncSource,
         count: appState.devices.length,
@@ -1528,10 +2525,10 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     function saveNewDeviceNode() {
       const name = document.getElementById('new-dev-name').value.trim();
       const ip = document.getElementById('new-dev-ip').value.trim();
-      const mac = document.getElementById('new-dev-mac').value.trim() || 'Unknown';
+      const mac = document.getElementById('new-dev-mac').value.trim();
       const uplinkParent = document.getElementById('new-dev-uplink').value;
       const linkBand = document.getElementById('new-dev-band').value.trim() || 'Wi-Fi 5GHz';
-      const host = document.getElementById('new-dev-host').value.trim() || 'custom-node.lan';
+      const host = document.getElementById('new-dev-host').value.trim();
 
       if (!ip) {
         showToast('Please enter an IP address', 'error');
@@ -1542,24 +2539,27 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       const uplinkIp = uplinkIpMatch ? uplinkIpMatch[1] : '192.168.1.1';
 
       appState.devices = mergeDeviceLists(appState.devices, [{
+        name: name || ip,
+        friendlyName: name || ip,
+        lanIp: ip,
         ip,
         mac,
-        friendlyName: name || ip,
         hostname: host,
         uplinkParent,
         uplinkIp,
         linkBand,
         state: 'Stale',
+        statusNote: 'added manually — not yet checked',
+        source: 'manual',
+        firstSeen: null,
+        lastSeen: null,
         latencyMs: null,
-        kbps: null,
-        timestamp: new Date().toISOString()
+        kbps: null
       }]);
 
       if (name) appState.nicknames[ip] = name;
       saveDevicesToStorage();
-      renderTopologyMap();
-      renderDevicesTable();
-      updateKpis();
+      refreshDeviceViews();
       closeAddDeviceModal();
 
       document.getElementById('new-dev-name').value = '';
@@ -1614,10 +2614,12 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     }
 
     function ipToNumber(ip) {
+      if (!isIpv4(ip)) return Number.MAX_SAFE_INTEGER;
       return ip.split('.').reduce((acc, oct) => (acc << 8) + parseInt(oct, 10), 0) >>> 0;
     }
 
     function formatRelativeTime(isoStr) {
+      if (!isoStr || Number.isNaN(new Date(isoStr).getTime())) return 'Not recorded';
       const diffSec = Math.max(0, Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000));
       if (diffSec < 10) return 'Just now';
       if (diffSec < 60) return `${diffSec}s ago`;
