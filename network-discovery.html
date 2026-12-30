@@ -2,8 +2,21 @@
 <html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>opsOg Hub — My Network Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>opsOg — Live DNS, Devices &amp; Pause</title>
+  <meta name="description" content="opsOg — Live DNS per device, Pause per profile, Tailscale + home device map, and Firestore sync. One app for phone, Chromebook and HP." />
+  <!-- Installable Home Screen app (PWA): custom opsOg icon, full-screen standalone -->
+  <link rel="manifest" href="assets/manifest.webmanifest" />
+  <meta name="theme-color" content="#020617" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="application-name" content="opsOg Hub" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="opsOg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/opsog-icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/opsog-icon-512.png" />
   <!-- Firebase Auth (free Spark tier) for Firestore sync sign-in -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -127,7 +140,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
   <!-- Google Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     /* Custom subtle grid background & glassmorphic surfaces */
     body {
@@ -197,10 +210,103 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
     @media(min-width:1180px){.device-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
     @media(min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
     :focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+    /* Installed standalone app: keep content clear of notch / Dynamic Island */
+    body { padding-top: env(safe-area-inset-top, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+    /* Install hint (shown only when not running as the installed app) */
+    .install-card{display:flex;gap:.9rem;align-items:flex-start}
+    .install-icon{width:56px;height:56px;border-radius:14px;flex-shrink:0;border:1px solid rgba(16,185,129,.45)}
+    .install-steps{margin:.35rem 0 0;padding-left:1.15rem}
+    .install-steps li{margin:.15rem 0}
+    .install-dismiss{min-width:44px;min-height:44px;border-radius:.75rem;color:#94a3b8;font-size:1.1rem;line-height:1;flex-shrink:0}
+    .install-dismiss:hover{color:#fff;background:rgba(30,41,59,.8)}
+    @media(max-width:480px){.install-icon{width:48px;height:48px;border-radius:12px}}
     @media (prefers-reduced-motion: reduce) {
       .pulse-dot { animation: none; }
       * { transition: none !important; }
     }
+  </style>
+  <style>
+    /* ===== v2.8 app redesign: iOS-native feel, not a dashboard ===== */
+    :root{--app-bg:#0a0e13;--app-group:#161c24;--app-group2:#1d2530;--app-sep:rgba(148,163,184,.16);--app-text:#f8fafc;--app-sub:#9fb0c3;--app-accent:#34d399;--app-cyan:#22d3ee}
+    html{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+    body{background:var(--app-bg);background-image:radial-gradient(ellipse 90% 42% at 50% -8%,rgba(16,185,129,.16),transparent 65%),radial-gradient(ellipse 70% 36% at 92% 0%,rgba(34,211,238,.10),transparent 60%);background-size:auto;color:var(--app-text);padding-bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .app-shell{max-width:880px}
+    @media(min-width:1100px){.app-shell{max-width:1040px}}
+    .glass-card{background:var(--app-group);border:1px solid var(--app-sep);border-radius:22px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    header.glass-card{border-radius:22px;padding:.85rem 1rem}
+    .app-icon-btn{width:44px;height:44px;border-radius:9999px;display:inline-flex;align-items:center;justify-content:center;background:var(--app-group2);border:1px solid var(--app-sep);color:#cbd5e1;cursor:pointer}
+    .app-icon-btn:hover{color:#fff;border-color:rgba(52,211,153,.5)}
+    .app-large-title{padding:.4rem .15rem .2rem}
+    .app-large-title .app-date{font-size:.8rem;font-weight:600;letter-spacing:.02em;color:var(--app-sub);text-transform:uppercase}
+    .app-large-title h2{font-size:2.15rem;line-height:1.08;font-weight:800;letter-spacing:-.02em;color:#fff;margin:.25rem 0 .45rem}
+    .app-large-title p:last-child{font-size:.95rem;line-height:1.55;color:var(--app-sub);max-width:38rem}
+    @media(min-width:640px){.app-large-title h2{font-size:2.6rem}}
+    .app-group{background:var(--app-group);border:1px solid var(--app-sep);border-radius:22px;padding:.35rem 1rem .6rem;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    .app-group-heading{font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--app-sub);padding:.85rem 0 .35rem}
+    .app-row{display:flex;align-items:center;gap:.85rem;padding:.8rem 0;border-bottom:1px solid var(--app-sep);width:100%}
+    .app-row:last-child{border-bottom:none}
+    .app-row-button{background:transparent;cursor:pointer;text-align:left;color:inherit;font:inherit}
+    .app-row-icon{width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+    .app-row-title{font-size:.98rem;font-weight:650;color:#fff;line-height:1.35;overflow-wrap:anywhere}
+    .app-row-sub{font-size:.82rem;line-height:1.45;color:var(--app-sub);margin-top:.12rem;overflow-wrap:anywhere}
+    .app-chevron{font-size:1.5rem;color:#64748b;line-height:1}
+    .app-row-card{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;border:1px solid rgba(34,211,238,.35);background:rgba(8,51,68,.28);border-radius:18px;padding:1rem}
+    .app-note{border:1px solid rgba(245,158,11,.4);background:rgba(69,26,3,.28);border-radius:18px;padding:1rem;font-size:.86rem;line-height:1.6;color:#fde68a}
+    .app-note strong{color:#fff}
+    .app-details{border-top:1px solid var(--app-sep);padding-top:.8rem}
+    .app-details summary{cursor:pointer;font-size:.88rem;font-weight:650;color:#e2e8f0;min-height:36px;display:flex;align-items:center}
+    .app-dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(.7rem + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:60;display:flex;gap:.15rem;background:rgba(22,28,36,.92);border:1px solid var(--app-sep);border-radius:9999px;padding:.35rem;box-shadow:0 18px 44px rgba(0,0,0,.55);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);max-width:calc(100vw - 1rem)}
+    .app-dock button{position:relative;min-width:62px;min-height:52px;border-radius:9999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;color:#94a3b8;font-size:.66rem;font-weight:650;cursor:pointer;padding:.3rem .45rem}
+    .app-dock button .dock-icon{font-size:1.15rem;line-height:1}
+    .app-dock button[aria-current="page"]{background:rgba(16,185,129,.2);color:#a7f3d0}
+    .dock-badge[hidden]{display:none!important}
+    .app-view[hidden],.app-group[hidden]{display:none!important}
+    header.glass-card{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:.75rem}
+    .dock-badge{position:absolute;top:2px;right:8px;min-width:18px;height:18px;border-radius:9999px;background:#f59e0b;color:#111827;font-size:.65rem;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 .3rem}
+    @media(max-width:420px){.app-dock button{min-width:56px;padding:.3rem .25rem}}
+    .segmented{display:inline-flex;background:#0b1119;border:1px solid var(--app-sep);border-radius:9999px;padding:.25rem;gap:.15rem}
+    .segmented button{min-height:40px;padding:.45rem .9rem;border-radius:9999px;color:#94a3b8;font-size:.82rem;font-weight:650;cursor:pointer}
+    .segmented button[aria-pressed="true"]{background:#065f46;color:#ecfdf5}
+    .dns-auto{display:inline-flex;align-items:center;gap:.45rem;font-size:.82rem;color:#cbd5e1;min-height:44px;cursor:pointer}
+    .dns-auto input{width:20px;height:20px;accent-color:#10b981}
+    .dns-device{background:var(--app-group);border:1px solid var(--app-sep);border-radius:22px;padding:1.05rem;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    .dns-device.unknown{border-color:rgba(245,158,11,.55)}
+    .dns-device-head{display:flex;gap:.85rem;align-items:flex-start}
+    .dns-avatar{width:50px;height:50px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:800;color:#ecfdf5;background:linear-gradient(145deg,#065f46,#0e7490);flex-shrink:0}
+    .dns-device.unknown .dns-avatar{background:linear-gradient(145deg,#92400e,#78350f)}
+    .dns-device h3{font-size:1.12rem;font-weight:750;color:#fff;line-height:1.25;overflow-wrap:anywhere}
+    .dns-meta{font-size:.8rem;color:var(--app-sub);line-height:1.5;overflow-wrap:anywhere}
+    .dns-stats{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.7rem}
+    .dns-stat{font-size:.74rem;font-weight:650;color:#cbd5e1;background:#0b1119;border:1px solid var(--app-sep);border-radius:9999px;padding:.32rem .65rem}
+    .dns-stat.blocked{color:#fda4af;border-color:rgba(244,63,94,.4)}
+    .dns-stat.voip{color:#fcd34d;border-color:rgba(245,158,11,.55);background:rgba(69,26,3,.35)}
+    .dns-section-title{font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--app-sub);margin:1rem 0 .45rem}
+    .dns-feed-row{display:flex;gap:.7rem;align-items:baseline;padding:.5rem 0;border-bottom:1px solid var(--app-sep);font-size:.9rem}
+    .dns-feed-row:last-child{border-bottom:none}
+    .dns-feed-app{font-weight:700;color:#fff}
+    .dns-feed-sub{color:var(--app-sub);font-size:.8rem;overflow-wrap:anywhere}
+    .dns-feed-time{margin-left:auto;color:#94a3b8;font-size:.78rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+    .dns-blocked{color:#fb7185;font-weight:700;font-size:.74rem}
+    .dns-app-row{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:baseline;padding:.5rem 0;border-bottom:1px solid var(--app-sep);font-size:.88rem}
+    .dns-app-row:last-child{border-bottom:none}
+    .dns-bar{height:6px;border-radius:9999px;background:#0b1119;overflow:hidden;margin-top:.3rem}
+    .dns-bar>div{height:100%;background:linear-gradient(90deg,#10b981,#22d3ee);border-radius:9999px}
+    .dns-details{margin-top:.7rem;border:1px solid var(--app-sep);border-radius:14px;padding:.65rem .8rem;background:rgba(11,17,25,.55)}
+    .dns-details summary{cursor:pointer;font-size:.84rem;font-weight:650;color:#cbd5e1;min-height:36px;display:flex;align-items:center}
+    .dns-raw{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.72rem;line-height:1.65;color:#9fb0c3;overflow-wrap:anywhere;padding:.25rem 0;border-bottom:1px solid rgba(148,163,184,.1)}
+    .dns-raw:last-child{border-bottom:none}
+    .dns-label-form{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem}
+    .dns-label-form input{flex:1 1 180px}
+    .pause-card{background:var(--app-group);border:1px solid var(--app-sep);border-radius:22px;padding:1.05rem;display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;justify-content:space-between;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+    .pause-card.paused{border-color:rgba(244,63,94,.55);background:rgba(76,5,25,.22)}
+    .pause-btn{min-height:50px;padding:.7rem 1.35rem;border-radius:9999px;font-weight:750;font-size:.92rem;cursor:pointer;border:1px solid rgba(244,63,94,.55);background:rgba(244,63,94,.16);color:#fecdd3}
+    .pause-btn.resume{border-color:rgba(16,185,129,.6);background:#065f46;color:#ecfdf5}
+    .pause-btn:disabled{opacity:.45;cursor:not-allowed}
+    .ops-btn{border-radius:9999px}
+    .net-input,.net-select,.net-textarea{border-radius:14px;background:#0b1119}
+    .device-card{border-radius:20px;background:rgba(11,17,25,.6)}
+    #toast-container{bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important}}
   </style>
 </head>
 <body class="text-slate-100 min-h-screen antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -209,7 +315,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
   <div id="toast-container" aria-live="polite" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Main Container -->
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <div class="app-shell mx-auto px-4 sm:px-6 py-5 space-y-5">
 
     <!-- Top Header Bar -->
     <header class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
@@ -224,7 +330,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">opsOg Hub</h1>
             <span class="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              MY NETWORK v2.7
+              v2.8 · ALL TOGETHER
             </span>
             <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-slate-300 border border-slate-700">
               <span id="connection-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
@@ -232,98 +338,161 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
             </span>
           </div>
           <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-            Your own network map — Tailscale bridge, LAN records, imports &amp; measured checks · syncs to <span class="font-mono text-cyan-300">opshubog</span> Firestore (free tier) after Google sign-in
+            Live DNS, your devices, Pause &amp; sync — one app for phone, Chromebook &amp; HP
           </p>
         </div>
       </div>
 
-      <!-- Primary Action Buttons -->
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button type="button" id="btn-live-telemetry" aria-pressed="true" onclick="toggleLiveTelemetry()" class="px-3.5 py-2.5 rounded-xl bg-purple-600/90 hover:bg-purple-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-purple-950/50 cursor-pointer">
-          <span id="telemetry-btn-dot" class="w-2 h-2 rounded-full bg-emerald-300 pulse-dot"></span>
-          <span id="telemetry-btn-label">Auto backup: ON</span>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" class="app-icon-btn" onclick="showView('dns')" aria-label="Open Live DNS" title="Live DNS">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m14.5-6.5L15 8M9 16l-2.5 2.5M17.5 17.5L15 15M9 9L6.5 6.5"/><circle cx="12" cy="12" r="3.2"/></svg>
         </button>
-
-        <button type="button" id="btn-signin" onclick="signInGoogle()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-200 active:scale-[0.99] text-slate-900 text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg cursor-pointer">
-          <span id="signin-label">Sign in with Google</span>
-        </button>
-        <button type="button" id="btn-connect-firebase" onclick="connectAndSyncFirebase()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-950/50 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>Connect &amp; Sync</span>
-        </button>
-
-        <button id="btn-push-firebase" onclick="pushDevicesToFirebase()" class="px-3.5 py-2.5 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-cyan-950/50 cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-          </svg>
-          <span>Push + verify</span>
-        </button>
-
-        <button onclick="exportJsonBackup()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer" title="Save a snapshot file to Files / iCloud Drive (not live sync)">
-          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span>Export snapshot</span>
+        <button type="button" class="app-icon-btn" onclick="showView('settings')" aria-label="Open Settings" title="Settings">
+          <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 1.55V21a2 2 0 11-4 0v-.09A1.7 1.7 0 009 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-1.55-1H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 9a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-1.55V3a2 2 0 114 0v.09c0 .68.4 1.3 1 1.55.61.25 1.32.1 1.87-.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9c.24.6.86 1 1.51 1H21a2 2 0 110 4h-.09c-.65 0-1.27.4-1.51 1z"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- KPI Telemetry Strip -->
-    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Tracked Devices</span>
-          <span class="text-cyan-400">INVENTORY</span>
+    <!-- ===== HOME ===== -->
+    <div class="app-view" id="view-home">
+    <!-- Install opsOg: only when opened in a browser, never inside the installed app -->
+    <section id="install-hint" class="glass-card rounded-2xl p-4 sm:p-5" aria-labelledby="install-hint-heading" hidden>
+      <div class="install-card">
+        <img class="install-icon" src="assets/opsog-icon-192.png" alt="opsOg app icon — glowing home network hub" width="56" height="56" />
+        <div class="flex-1" style="min-width:0">
+          <h2 id="install-hint-heading" class="text-sm sm:text-base font-bold text-white">Install opsOg on your Home Screen</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-0.5">Full-screen app with its own icon — no browser bar, one tap to open, just like Google Home.</p>
+          <ol id="install-steps" class="install-steps text-xs sm:text-sm text-slate-200 leading-relaxed">
+            <li>Open this page in <strong>Safari</strong> on your iPhone.</li>
+            <li>Tap <strong>Share</strong> (the square with the arrow pointing up).</li>
+            <li>Tap <strong>Add to Home Screen</strong>.</li>
+            <li>Tap <strong>Add</strong> — opsOg lands on your Home Screen with this icon.</li>
+          </ol>
+          <div class="flex flex-wrap gap-2 mt-3">
+            <button type="button" id="btn-install-app" class="ops-btn ops-btn-primary" hidden>Install opsOg</button>
+          </div>
         </div>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span id="kpi-total" class="text-2xl sm:text-3xl font-bold font-mono text-white">0</span>
-          <span class="text-xs text-slate-400">records mapped</span>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Answered a Check</span>
-          <span class="text-emerald-400">MEASURED</span>
-        </div>
-        <div class="mt-2 flex items-baseline gap-2">
-          <span id="kpi-online" class="text-2xl sm:text-3xl font-bold font-mono text-emerald-400">0</span>
-          <span id="kpi-online-pct" class="text-xs font-mono text-emerald-300/80">not checked yet</span>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Last Firestore Sync</span>
-          <span id="kpi-http-status" class="text-slate-400">IDLE</span>
-        </div>
-        <div class="mt-2">
-          <div id="kpi-last-sync" class="text-sm sm:text-base font-mono font-semibold text-slate-100" style="overflow-wrap:anywhere">Not connected yet</div>
-          <div id="kpi-sync-detail" class="text-xs text-slate-400 mt-0.5" style="overflow-wrap:anywhere">Sign in with Google to sync</div>
-        </div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-4">
-        <div class="flex items-center justify-between text-xs font-mono text-slate-400 uppercase tracking-wider">
-          <span>Current Data Source</span>
-          <span id="kpi-throughput-badge" class="text-purple-400">LOCAL UNTIL SYNCED</span>
-        </div>
-        <div class="mt-2">
-          <div id="kpi-source" class="text-sm sm:text-base font-mono font-semibold text-cyan-300" style="overflow-wrap:anywhere">Local cache only</div>
-          <div id="kpi-source-sub" class="text-xs text-slate-400 mt-0.5" style="overflow-wrap:anywhere">Tailscale + LAN map</div>
-        </div>
+        <button type="button" id="btn-dismiss-install" class="install-dismiss" aria-label="Dismiss install hint">✕</button>
       </div>
     </section>
+      <div class="app-large-title">
+        <p class="app-date" id="home-date"></p>
+        <h2>Your network,<br/>all together.</h2>
+        <p>Live DNS, devices, Pause and sync in one place — the same app on your phone, Chromebook and HP.</p>
+      </div>
+    <section class="app-group" aria-label="Status">
+      <div class="app-row"><div class="app-row-icon" style="background:rgba(6,182,212,.18);color:#67e8f9">◉</div>
+        <div class="flex-1" style="min-width:0"><div class="app-row-title"><span id="kpi-total">0</span> devices tracked</div>
+        <div class="app-row-sub" id="kpi-source-sub">Tailscale + LAN map</div></div>
+        <span class="ops-badge ops-badge-info">INVENTORY</span></div>
+      <div class="app-row"><div class="app-row-icon" style="background:rgba(16,185,129,.18);color:#6ee7b7">✓</div>
+        <div class="flex-1" style="min-width:0"><div class="app-row-title"><span id="kpi-online">0</span> answered a check</div>
+        <div class="app-row-sub" id="kpi-online-pct">not checked yet</div></div>
+        <span class="ops-badge ops-badge-ok">MEASURED</span></div>
+      <div class="app-row"><div class="app-row-icon" style="background:rgba(168,85,247,.18);color:#d8b4fe">↻</div>
+        <div class="flex-1" style="min-width:0"><div class="app-row-title" id="kpi-last-sync">Not connected yet</div>
+        <div class="app-row-sub" id="kpi-sync-detail">Sign in with Google to sync</div></div>
+        <span class="ops-badge" id="kpi-http-status">IDLE</span></div>
+      <div class="app-row"><div class="app-row-icon" style="background:rgba(245,158,11,.18);color:#fcd34d">⌂</div>
+        <div class="flex-1" style="min-width:0"><div class="app-row-title" id="kpi-source">Local cache only</div>
+        <div class="app-row-sub">Firestore <span class="font-mono">opsog/networkDevices</span> · free tier</div></div>
+        <span class="ops-badge" id="kpi-throughput-badge">LOCAL UNTIL SYNCED</span></div>
+      <button type="button" class="app-row app-row-button" onclick="showView('dns')">
+        <div class="app-row-icon" style="background:rgba(34,211,238,.18);color:#67e8f9">≋</div>
+        <div class="flex-1 text-left" style="min-width:0"><div class="app-row-title" id="home-dns-title">Live DNS not connected yet</div>
+        <div class="app-row-sub" id="home-dns-sub">Add your NextDNS key in Settings — never in chat</div></div>
+        <span class="app-chevron">›</span></button>
+      <button type="button" class="app-row app-row-button" onclick="showView('pause')">
+        <div class="app-row-icon" style="background:rgba(244,63,94,.18);color:#fda4af">❚❚</div>
+        <div class="flex-1 text-left" style="min-width:0"><div class="app-row-title" id="home-pause-title">Pause a profile</div>
+        <div class="app-row-sub" id="home-pause-sub">Home, Mom, Jm17 &amp; the kids — per profile, not the whole house</div></div>
+        <span class="app-chevron">›</span></button>
+    </section>
 
+      <section class="app-group" aria-labelledby="right-now-heading">
+        <h3 class="app-group-heading" id="right-now-heading">Right now</h3>
+        <div class="app-row"><div class="app-row-icon" style="background:rgba(16,185,129,.18);color:#6ee7b7">●</div>
+          <div class="flex-1" style="min-width:0"><div class="app-row-title">NextDNS logging: Moms 15 promax &amp; Jm17</div>
+          <div class="app-row-sub">Locked encrypted (DoH) profiles are logging. JM is dark — not logging yet, reason unconfirmed. Device names stay exact: JM, Jm17 and Moms 15 promax are different devices.</div></div></div>
+        <div class="app-row"><div class="app-row-icon" style="background:rgba(245,158,11,.18);color:#fcd34d">⌂</div>
+          <div class="flex-1" style="min-width:0"><div class="app-row-title">Home profile: router IP linked</div>
+          <div class="app-row-sub">Home traffic shows as “Home / device unknown” until the Quantum router DNS profile is set — that change is not made yet. Router first, then the kids' profiles.</div></div></div>
+        <div class="app-row"><div class="app-row-icon" style="background:rgba(6,182,212,.18);color:#67e8f9">⇄</div>
+          <div class="flex-1" style="min-width:0"><div class="app-row-title">Tailscale bridge</div>
+          <div class="app-row-sub">mom-15, iphone-15-pro-max, minis-iphone-1, jm-iphone and muse are enrolled; reachability is not proven yet. Chromebook + HP installs, MagicDNS and NextDNS-as-tailnet-DNS are still to do.</div></div></div>
+        <div class="app-row"><div class="app-row-icon" style="background:rgba(168,85,247,.18);color:#d8b4fe">☁</div>
+          <div class="flex-1" style="min-width:0"><div class="app-row-title">opsOg sync — Firebase opshubog</div>
+          <div class="app-row-sub">Firestore sync after Google sign-in + Push and verify. Free Spark tier only. This hub is mirrored to GitHub as <span class="font-mono">network-discovery.html</span> — never over <span class="font-mono">index.html</span>.</div></div></div>
+        <div class="app-row"><div class="app-row-icon" style="background:rgba(100,116,139,.25);color:#cbd5e1">◎</div>
+          <div class="flex-1" style="min-width:0"><div class="app-row-title">Separate consoles stay separate</div>
+          <div class="app-row-sub">Telemetry fir-sync-console, opsOg Hub and The Sniper are three different systems. This app is opsOg — your network.</div></div></div>
+      </section>
+      <section class="app-group" id="home-needs-name" aria-labelledby="needs-name-heading" hidden>
+        <h3 class="app-group-heading" id="needs-name-heading">Needs a name</h3>
+        <div id="home-needs-name-list"></div>
+      </section>
+    </div>
+
+    <!-- ===== LIVE DNS ===== -->
+    <div class="app-view" id="view-dns" hidden>
+      <div class="app-large-title">
+        <p class="app-date">NextDNS · real logs only, no demo traffic</p>
+        <h2>Live DNS</h2>
+        <p>Each device gets its own logs — even a device with no profile of its own. Device first, then profile, app and time. Background and embedded calls stay collapsed under each device.</p>
+      </div>
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4" aria-labelledby="dns-controls-heading">
+        <h3 id="dns-controls-heading" class="sr-only">Live DNS controls</h3>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="segmented" role="group" aria-label="Time window">
+            <button type="button" data-dns-window="5" aria-pressed="false" onclick="setDnsWindow(5)">5 min</button>
+            <button type="button" data-dns-window="60" aria-pressed="true" onclick="setDnsWindow(60)">1 hour</button>
+            <button type="button" data-dns-window="1440" aria-pressed="false" onclick="setDnsWindow(1440)">24 hours</button>
+          </div>
+          <button type="button" class="ops-btn ops-btn-primary" id="btn-dns-refresh" onclick="refreshDns(true)">Refresh logs</button>
+          <label class="dns-auto"><input type="checkbox" id="dns-auto-refresh" onchange="setDnsAutoRefresh(this.checked)" /> Auto-refresh 30s</label>
+        </div>
+        <div>
+          <label for="dns-search" class="block text-[11px] font-mono text-slate-400 mb-1">Search an app or domain — rows stay split by device</label>
+          <input id="dns-search" type="search" class="net-input" placeholder="e.g. Instagram, WhatsApp, PlayStation…" oninput="renderDns()" />
+        </div>
+        <p id="dns-status" class="text-xs leading-relaxed text-slate-300" aria-live="polite">Not connected yet. Open Settings and paste your NextDNS API key there — never in chat.</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="ops-btn" onclick="showView('settings')">Settings — add your key</button>
+          <a class="ops-btn" href="https://my.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Open my.nextdns.io</a>
+          <a class="ops-btn" href="https://test.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Test this device</a>
+        </div>
+      </section>
+      <section id="dns-needs-name" class="app-group" aria-labelledby="dns-needs-heading" hidden>
+        <h3 class="app-group-heading" id="dns-needs-heading">Needs a name — label these once you know whose they are</h3>
+        <div id="dns-needs-list"></div>
+      </section>
+      <div id="dns-devices" class="space-y-4" aria-live="polite"></div>
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3" aria-labelledby="dns-import-heading">
+        <h3 id="dns-import-heading" class="text-sm font-bold text-white">Import a NextDNS log export</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">No key handy on this device? Export logs from NextDNS (JSON or CSV) and bring the file in here — it splits per device the same way. Imported logs stay on this device.</p>
+        <div class="flex flex-wrap gap-2">
+          <label class="ops-btn" for="dns-import-file" style="display:inline-flex;align-items:center">Import log file…</label>
+          <input id="dns-import-file" type="file" accept=".json,.csv,.txt,application/json,text/csv,text/plain" class="sr-only" onchange="importDnsLogFile(this)" />
+          <button type="button" class="ops-btn" onclick="clearDnsCache()">Clear cached logs on this device</button>
+        </div>
+        <p id="dns-import-status" class="text-xs font-mono text-slate-400" aria-live="polite"></p>
+      </section>
+    </div>
+
+    <!-- ===== DEVICES ===== -->
+    <div class="app-view" id="view-devices" hidden>
+      <div class="app-large-title">
+        <p class="app-date">Tailscale bridge + home LAN</p>
+        <h2>Devices</h2>
+        <p>Every known device, whose it is, and whether it answered — never guessed.</p>
+      </div>
     <!-- v2.7 My Network: skip Fing, build our own. Honest by design:
          no ARP scan claims, no background alerts, no Online-as-fact. -->
     <section id="my-network" class="glass-card rounded-2xl p-4 sm:p-5 space-y-4" aria-labelledby="my-network-heading">
       <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-3">
         <div>
-          <h2 id="my-network-heading" class="text-base sm:text-lg font-bold text-white">My Network — your own scanner map</h2>
-          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1">A web page can't scan your Wi-Fi like Fing. This map is built from your Tailscale bridge + devices you add + checks Remy runs from inside your network.</p>
+          <h2 id="my-network-heading" class="text-base sm:text-lg font-bold text-white">Your device map</h2>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed mt-1">Your Tailscale bridge + home devices, all in one list. A web page can't scan Wi-Fi like Fing, so this map is built from your bridge, devices you add or import, and checks you tap to run.</p>
           <p class="text-[11px] text-slate-400 leading-relaxed mt-1">No background scanning or alerts. “New to this hub” is detected only when you import a list or run checks and the result is compared with records already here.</p>
         </div>
         <span class="ops-badge ops-badge-info">answered / didn't answer — never guessed</span>
@@ -398,26 +567,12 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         </div>
       </div>
 
-      <div class="rounded-xl border border-cyan-500/30 bg-cyan-950/20 p-3.5 space-y-3" aria-labelledby="nextdns-heading">
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <h3 id="nextdns-heading" class="text-sm font-bold text-white">NextDNS — what your devices look up</h3>
-            <p class="text-xs text-slate-300 leading-relaxed mt-1">The real logs live in your NextDNS account, not inside this page. This hub does not embed or invent DNS activity. If you export a device/list file from NextDNS later, bring it in through the import above.</p>
-          </div>
-          <span class="ops-badge ops-badge-info">logs stay at NextDNS</span>
+      <div class="app-row-card">
+        <div>
+          <h3 class="text-sm font-bold text-white">What your devices look up</h3>
+          <p class="text-xs text-slate-300 leading-relaxed mt-1">That's Live DNS — each device with its own logs, even without its own profile. Your key goes in Settings, never in chat.</p>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <a class="ops-btn ops-btn-primary" href="https://my.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Open my.nextdns.io</a>
-          <a class="ops-btn" href="https://test.nextdns.io" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;text-decoration:none">Test NextDNS on this device</a>
-        </div>
-        <ol class="text-xs text-slate-300 leading-relaxed space-y-1" style="margin:0;padding-left:1.2rem">
-          <li>In NextDNS, open <strong>Setup → Endpoints</strong> and copy the IPv6 endpoint address.</li>
-          <li>In the Tailscale admin console, open <strong>DNS → Add nameserver → NextDNS</strong>, paste that address, and save.</li>
-          <li>Turn on <strong>Override DNS servers</strong> in Tailscale.</li>
-          <li>On each phone, open Tailscale → Settings → DNS and turn on <strong>Use Tailscale DNS</strong>.</li>
-          <li>Proof: <span class="font-mono text-cyan-300">test.nextdns.io</span> says NextDNS is answering, and the NextDNS logs show the device by name.</li>
-        </ol>
-        <p class="text-[11px] text-amber-300 leading-relaxed">Do not paste your NextDNS config ID or endpoint into this hub or chat — it belongs only in the NextDNS and Tailscale consoles.</p>
+        <button type="button" class="ops-btn ops-btn-primary" onclick="showView('dns')">Open Live DNS</button>
       </div>
     </section>
 
@@ -441,6 +596,162 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       </div>
     </section>
 
+    <!-- Live Device Inventory Table Section -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <span>Device Records Inventory</span>
+            <span id="table-count-pill" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
+          </h2>
+          <p class="text-xs text-slate-400">Click any Friendly Name to customize; it persists locally and in Firestore after sign-in + sync.</p>
+        </div>
+
+        <!-- Search, Status Filter & Add Device -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-initial">
+            <input id="search-input" type="search" aria-label="Search devices" oninput="renderDevicesTable()" placeholder="Search IP, MAC, name..."
+              class="w-full sm:w-56 pl-8 pr-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-500 focus:outline-none text-xs text-slate-200" />
+            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+          </div>
+
+          <select id="status-filter" aria-label="Filter by state" onchange="renderDevicesTable()" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
+            <option value="ALL">All States</option>
+            <option value="Reachable">Answered / reported reachable</option>
+            <option value="Stale">Not recently seen</option>
+            <option value="Offline">Reported offline</option>
+          </select>
+
+          <button onclick="openAddDeviceModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5 cursor-pointer">
+            <span>+ Add Node</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Table Wrapper -->
+      <div id="devices-table-wrap" class="overflow-x-auto rounded-xl border border-slate-800/90">
+        <table class="w-full text-left border-collapse">
+          <caption class="sr-only">Device records inventory</caption>
+          <thead>
+            <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+              <th scope="col" class="py-3 px-4">Status</th>
+              <th scope="col" class="py-3 px-4">Friendly Name (Editable)</th>
+              <th scope="col" class="py-3 px-4">Connected To (Uplink &amp; Band)</th>
+              <th scope="col" class="py-3 px-4">IP / MAC Address</th>
+              <th scope="col" class="py-3 px-4">Last Check / Rate</th>
+              <th scope="col" class="py-3 px-4">State</th>
+              <th scope="col" class="py-3 px-4 text-right">Last Seen</th>
+            </tr>
+          </thead>
+          <tbody id="devices-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
+            <!-- Populated dynamically via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+
+    <!-- ===== PAUSE ===== -->
+    <div class="app-view" id="view-pause" hidden>
+      <div class="app-large-title">
+        <p class="app-date">Per profile — not the whole house</p>
+        <h2>Pause</h2>
+        <p>Pause one person's NextDNS profile without touching anyone else. Pausing Angel's gaming is the headline; Natalie and Katelyn get lighter controls.</p>
+      </div>
+      <div class="app-note">
+        <strong>What Pause really does:</strong> NextDNS has no router-style Wi-Fi cutoff, so Pause blocks the gaming, social, video-streaming and messaging categories <em>and</em> denylists the common domain endings (.com, .net, .io…) on that profile only — .edu/.gov stay open for school, and NextDNS itself stays reachable. Already-cached lookups can linger a few minutes. Resume restores that profile exactly as it was.
+      </div>
+      <p id="pause-status" class="text-xs leading-relaxed text-slate-300" aria-live="polite"></p>
+      <div id="pause-profiles" class="space-y-3"></div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div class="app-view" id="view-settings" hidden>
+      <div class="app-large-title">
+        <p class="app-date">Keys stay on your devices</p>
+        <h2>Settings</h2>
+        <p>Your NextDNS key goes here in the app — never in chat, never in a backup file, never synced to Firestore.</p>
+      </div>
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4" aria-labelledby="nextdns-settings-heading">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 id="nextdns-settings-heading" class="text-base font-bold text-white">NextDNS — Live DNS &amp; Pause</h3>
+            <p class="text-xs text-slate-300 leading-relaxed mt-1">Find your key at <span class="font-mono text-cyan-300">my.nextdns.io/account</span> (bottom of the page). Paste it here once on each device you use — phone, Chromebook, HP. It is saved only in this browser on this device.</p>
+          </div>
+          <span class="ops-badge" id="dns-key-badge">no key on this device</span>
+        </div>
+        <div>
+          <label for="nextdns-api-key" class="block text-[11px] font-mono text-slate-400 mb-1">NextDNS API key</label>
+          <input id="nextdns-api-key" type="password" class="net-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key here — it will not be shown again" />
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="ops-btn ops-btn-primary" onclick="saveDnsKey()">Save key on this device</button>
+          <button type="button" class="ops-btn" onclick="refreshDns(true)">Test — load my profiles &amp; logs</button>
+          <button type="button" class="ops-btn" onclick="removeDnsKey()">Remove key from this device</button>
+        </div>
+        <div>
+          <label for="nextdns-bridge-url" class="block text-[11px] font-mono text-slate-400 mb-1">HP / Chromebook bridge (optional, recommended)</label>
+          <input id="nextdns-bridge-url" type="url" class="net-input" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. http://192.168.1.100:8080/nextdns" />
+          <p class="text-[11px] text-slate-400 leading-relaxed mt-1.5">NextDNS blocks browsers from sending the API key directly, so a small bridge on your HP or Chromebook carries the request for the app — that's the “goes through the Chromebook and the HP” part. Leave blank to try direct; if the browser blocks it, Live DNS will say so plainly instead of faking traffic. The bridge must forward <span class="font-mono">/profiles…</span> to <span class="font-mono">api.nextdns.io</span> with the <span class="font-mono">X-Api-Key</span> header and allow this page's origin.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="ops-btn" onclick="saveDnsBridge()">Save bridge address</button>
+        </div>
+        <p id="dns-settings-status" class="text-xs font-mono text-slate-400" aria-live="polite"></p>
+        <details class="app-details">
+          <summary>NextDNS + Tailscale setup (device names in logs)</summary>
+          <ol class="text-xs text-slate-300 leading-relaxed space-y-1" style="margin:.5rem 0 0;padding-left:1.2rem">
+            <li>In NextDNS, open <strong>Setup → Endpoints</strong> and copy the IPv6 endpoint address.</li>
+            <li>In the Tailscale admin console, open <strong>DNS → Add nameserver → NextDNS</strong>, paste that address, and save.</li>
+            <li>Turn on <strong>Override DNS servers</strong> in Tailscale.</li>
+            <li>On each phone, open Tailscale → Settings → DNS and turn on <strong>Use Tailscale DNS</strong>.</li>
+            <li>Proof: <span class="font-mono text-cyan-300">test.nextdns.io</span> says NextDNS is answering, and Live DNS shows the device by name.</li>
+          </ol>
+          <p class="text-[11px] text-amber-300 leading-relaxed mt-2">Do not paste your NextDNS config ID, endpoint or API key into chat — key in Settings above, endpoint only in the NextDNS and Tailscale consoles.</p>
+        </details>
+      </section>
+      <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-3" aria-labelledby="sync-actions-heading">
+        <h3 id="sync-actions-heading" class="text-base font-bold text-white">Sync &amp; backup</h3>
+        <p class="text-xs text-slate-400 leading-relaxed">Google sign-in syncs your device list to Firestore (<span class="font-mono text-cyan-300">opshubog</span>, free tier) so phone, Chromebook and HP see the same map. Your NextDNS key is never part of that sync.</p>
+      <!-- Primary Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" id="btn-live-telemetry" aria-pressed="true" onclick="toggleLiveTelemetry()" class="px-3.5 py-2.5 rounded-xl bg-purple-600/90 hover:bg-purple-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-purple-950/50 cursor-pointer">
+          <span id="telemetry-btn-dot" class="w-2 h-2 rounded-full bg-emerald-300 pulse-dot"></span>
+          <span id="telemetry-btn-label">Auto backup: ON</span>
+        </button>
+
+        <button type="button" id="btn-signin" onclick="signInGoogle()" class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-200 active:scale-[0.99] text-slate-900 text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg cursor-pointer">
+          <span id="signin-label">Sign in with Google</span>
+        </button>
+        <button type="button" id="btn-connect-firebase" onclick="connectAndSyncFirebase()" class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-emerald-950/50 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Connect &amp; Sync</span>
+        </button>
+
+        <button id="btn-push-firebase" onclick="pushDevicesToFirebase()" class="px-3.5 py-2.5 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold transition flex items-center gap-2 shadow-lg shadow-cyan-950/50 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span>Push + verify</span>
+        </button>
+
+        <button onclick="exportJsonBackup()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm font-medium transition flex items-center gap-2 cursor-pointer" title="Save a snapshot file to Files / iCloud Drive (not live sync)">
+          <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>Export snapshot</span>
+        </button>
+
+        <button type="button" id="btn-show-install" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-500/40 text-emerald-300 text-xs sm:text-sm font-semibold transition flex items-center gap-2 cursor-pointer" title="Add opsOg to your Home Screen as a full-screen app" hidden>
+          <img src="assets/opsog-icon-192.png" alt="" width="18" height="18" style="border-radius:5px" />
+          <span>Install app</span>
+        </button>
+      </div>
+      </section>
     <!-- Control Center: Firebase Bridge & Browser Subnet Probe -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
 
@@ -604,62 +915,18 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       </div>
     </section>
 
-    <!-- Live Device Inventory Table Section -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <span>Device Records Inventory</span>
-            <span id="table-count-pill" class="px-2 py-0.5 text-xs font-mono rounded-full bg-slate-800 text-cyan-300 border border-slate-700">0</span>
-          </h2>
-          <p class="text-xs text-slate-400">Click any Friendly Name to customize; it persists locally and in Firestore after sign-in + sync.</p>
-        </div>
+    </div>
 
-        <!-- Search, Status Filter & Add Device -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative flex-1 sm:flex-initial">
-            <input id="search-input" type="search" aria-label="Search devices" oninput="renderDevicesTable()" placeholder="Search IP, MAC, name..."
-              class="w-full sm:w-56 pl-8 pr-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 focus:border-cyan-500 focus:outline-none text-xs text-slate-200" />
-            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
-            </svg>
-          </div>
-
-          <select id="status-filter" aria-label="Filter by state" onchange="renderDevicesTable()" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700/80 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none">
-            <option value="ALL">All States</option>
-            <option value="Reachable">Answered / reported reachable</option>
-            <option value="Stale">Not recently seen</option>
-            <option value="Offline">Reported offline</option>
-          </select>
-
-          <button onclick="openAddDeviceModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300 transition flex items-center gap-1.5 cursor-pointer">
-            <span>+ Add Node</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Responsive Table Wrapper -->
-      <div id="devices-table-wrap" class="overflow-x-auto rounded-xl border border-slate-800/90">
-        <table class="w-full text-left border-collapse">
-          <caption class="sr-only">Device records inventory</caption>
-          <thead>
-            <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
-              <th scope="col" class="py-3 px-4">Status</th>
-              <th scope="col" class="py-3 px-4">Friendly Name (Editable)</th>
-              <th scope="col" class="py-3 px-4">Connected To (Uplink &amp; Band)</th>
-              <th scope="col" class="py-3 px-4">IP / MAC Address</th>
-              <th scope="col" class="py-3 px-4">Last Check / Rate</th>
-              <th scope="col" class="py-3 px-4">State</th>
-              <th scope="col" class="py-3 px-4 text-right">Last Seen</th>
-            </tr>
-          </thead>
-          <tbody id="devices-tbody" class="divide-y divide-slate-800/70 text-xs sm:text-sm">
-            <!-- Populated dynamically via JS -->
-          </tbody>
-        </table>
-      </div>
-    </section>
   </div>
+
+  <!-- App dock -->
+  <nav class="app-dock" aria-label="opsOg sections">
+    <button type="button" data-view-btn="home" aria-current="page" onclick="showView('home')"><span class="dock-icon">⌂</span><span>Home</span></button>
+    <button type="button" data-view-btn="dns" onclick="showView('dns')"><span class="dock-icon">≋</span><span>Live DNS</span><span class="dock-badge" id="dock-dns-badge" hidden></span></button>
+    <button type="button" data-view-btn="devices" onclick="showView('devices')"><span class="dock-icon">▦</span><span>Devices</span></button>
+    <button type="button" data-view-btn="pause" onclick="showView('pause')"><span class="dock-icon">❚❚</span><span>Pause</span></button>
+    <button type="button" data-view-btn="settings" onclick="showView('settings')"><span class="dock-icon">⚙</span><span>Settings</span></button>
+  </nav>
 
   <!-- Modal: Add Custom Device Node -->
   <div id="add-device-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -973,6 +1240,11 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       appState.activeSource = sourceLabel;
       if (payload.devices.length > 0) {
         if (payload.nicknames && typeof payload.nicknames === 'object') Object.assign(appState.nicknames, payload.nicknames);
+        if (payload.dnsDeviceLabels && typeof payload.dnsDeviceLabels === 'object' && window.dnsState) {
+          Object.assign(dnsState.labels, payload.dnsDeviceLabels);
+          try { localStorage.setItem('opsog_dns_device_labels', JSON.stringify(dnsState.labels)); } catch (e) {}
+          if (window.renderDns) renderDns();
+        }
         appState.devices = mergeDeviceLists(appState.devices, payload.devices.map(d => ({ ...d, source: d.source || 'Firestore sync' })));
         saveDevicesToStorage();
         renderTopologyMap();
@@ -1002,7 +1274,8 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         sourceHost: 'opsOg-Hub',
         count: appState.devices.length,
         devices: appState.devices,
-        nicknames: appState.nicknames
+        nicknames: appState.nicknames,
+        dnsDeviceLabels: (window.dnsState ? dnsState.labels : {})
       };
       try {
         const res = await firestoreFetch('PATCH', {
@@ -2336,12 +2609,13 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       return {
         exportedAt: new Date().toISOString(),
         hub: 'opsOg Hub',
-        version: '2.7',
+        version: '2.8',
         kind: kindLabel,
         syncSource: appState.lastSyncSource,
         count: appState.devices.length,
         devices: appState.devices,
-        nicknames: appState.nicknames
+        nicknames: appState.nicknames,
+        dnsDeviceLabels: (window.dnsState ? dnsState.labels : {})
       };
     }
 
@@ -2406,6 +2680,11 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         if (data && data.nicknames && typeof data.nicknames === 'object') {
           Object.assign(appState.nicknames, data.nicknames);
         }
+        if (data && data.dnsDeviceLabels && typeof data.dnsDeviceLabels === 'object' && window.dnsState) {
+          Object.assign(dnsState.labels, data.dnsDeviceLabels);
+          try { localStorage.setItem('opsog_dns_device_labels', JSON.stringify(dnsState.labels)); } catch (e) {}
+          if (window.renderDns) renderDns();
+        }
         const records = parseImportText(text, 'snapshot import');
         const result = importRecords(records, 'snapshot import', 'vault-status');
         if (result) vaultStatus(document.getElementById('vault-status').textContent + ' Push + verify to sync it to Firestore.');
@@ -2466,12 +2745,13 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
       const payload = {
         exportedAt: new Date().toISOString(),
         hub: 'opsOg Hub',
-        version: '2.7',
+        version: '2.8',
         kind: 'snapshot (not live sync)',
         syncSource: appState.lastSyncSource,
         count: appState.devices.length,
         devices: appState.devices,
-        nicknames: appState.nicknames
+        nicknames: appState.nicknames,
+        dnsDeviceLabels: (window.dnsState ? dnsState.labels : {})
       };
       const stamp = payload.exportedAt.replace(/[:.]/g, '-').slice(0, 19);
       const filename = 'opsog-snapshot-' + stamp + '.json';
@@ -2635,6 +2915,896 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+  </script>
+  <script>
+    /* ===== v2.8 Live DNS + Pause + app views =====
+       Real NextDNS logs only — no demo traffic, ever. The API key is
+       entered in Settings, saved only in this browser on this device,
+       and is never synced to Firestore, exported, or sent anywhere
+       except NextDNS (directly, or via your HP/Chromebook bridge).
+       NextDNS blocks browsers from sending X-Api-Key cross-origin, so
+       the bridge route is the reliable one; direct is tried honestly
+       and a browser block is reported plainly. */
+    var DNS_KEYS = {
+      API_KEY: 'opsog_nextdns_api_key',
+      BRIDGE: 'opsog_nextdns_bridge_url',
+      LABELS: 'opsog_dns_device_labels',
+      CACHE: 'opsog_dns_cache_v1',
+      PAUSES: 'opsog_dns_pauses_v1',
+      AUTO: 'opsog_dns_auto_refresh'
+    };
+    var dnsState = {
+      profiles: [], events: [], windowMin: 60, auto: false, timer: null,
+      lastFetch: null, source: '', error: '', loading: false,
+      labels: {}, pauses: {}, confirmId: '', confirmTimer: null
+    };
+    var PAUSE_CATEGORIES = ['gaming', 'social-networks', 'video-streaming', 'messaging'];
+    var PAUSE_TLDS = ['com','net','org','io','co','app','dev','me','tv','cc','biz','info','us','gg','xyz','site','online','live','club','top','pro','mobi','name','tech','store','games','play','stream','video','chat'];
+    var PAUSE_ALLOWLIST = ['dns.nextdns.io', 'nextdns.io'];
+    var KNOWN_PROFILE_NAMES = ['Home', 'Mom', 'Jm17', 'Natalie', 'Katelyn', 'Angel'];
+
+    function dnsKey() { try { return localStorage.getItem(DNS_KEYS.API_KEY) || ''; } catch (e) { return ''; } }
+    function dnsBridge() { try { return (localStorage.getItem(DNS_KEYS.BRIDGE) || '').replace(/\/+$/, ''); } catch (e) { return ''; } }
+    function dnsConfigured() { return Boolean(dnsKey() || dnsBridge()); }
+
+    function showView(name) {
+      ['home', 'dns', 'devices', 'pause', 'settings'].forEach(function (v) {
+        var el = document.getElementById('view-' + v);
+        if (el) el.hidden = v !== name;
+      });
+      document.querySelectorAll('[data-view-btn]').forEach(function (b) {
+        if (b.getAttribute('data-view-btn') === name) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      try { history.replaceState(null, '', '#' + name); } catch (e) {}
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (name === 'dns') renderDns();
+      if (name === 'pause') renderPause();
+    }
+
+    /* ---------- classification: domain -> likely app ---------- */
+    var DNS_RULES = [
+      { test: /(^|\.)stun[.-]|(^|\.)turn[.-]|stun\.|turn\.|voip|sip\.|webrtc|twilio\.com$|agora\.io$|vonage\.com$|signal\.org$/, app: 'Possible call setup (VoIP / STUN)', category: 'Calls / VoIP', signal: 'voip' },
+      { test: /(^|\.)dns\.google$|(^|\.)cloudflare-dns\.com$|^one\.one\.one\.one$|(^|\.)dns\.quad9\.net$|(^|\.)doh\.opendns\.com$/, app: 'Alternate DNS resolver', category: 'VPN / relay', signal: 'alternate-dns' },
+      { test: /nordvpn\.com$|nordcdn\.com$|expressvpn\.com$|protonvpn\.com$|surfshark\.com$|mullvad\.net$|privateinternetaccess\.com$|windscribe\.com$|tunnelbear\.com$|hotspotshield\.com$|ipvanish\.com$|cyberghostvpn\.com$/, app: 'VPN service', category: 'VPN / relay', signal: 'vpn' },
+      { test: /^mask(-h2)?\.icloud\.com$|apple-relay/, app: 'iCloud Private Relay', category: 'VPN / relay', signal: 'relay' },
+      { test: /(^|\.)nextdns\.io$/, app: 'NextDNS (encrypted DNS)', category: 'System' },
+      { test: /safefamily\.io$|attsecurefamily|securefamily\.att/, app: 'AT&T Secure Family', category: 'System' },
+      { test: /doubleclick\.net$|googlesyndication\.com$|googleadservices\.com$|google-analytics\.com$|app-measurement\.com$|amazon-adsystem\.com$|adsrvr\.org$|criteo\.com$|taboola\.com$|outbrain\.com$|pubmatic\.com$|rubiconproject\.com$|scorecardresearch\.com$|quantserve\.com$|adjust\.com$|appsflyer\.com$|branch\.io$|segment\.(io|com)$|mixpanel\.com$|amplitude\.com$|connect\.facebook\.net$/, app: 'Ads / tracking', category: 'Ads & tracking' },
+      { test: /crashlytics\.com$|sentry\.io$|datadoghq\.com$|newrelic\.com$|bugsnag\.com$|appcenter\.ms$/, app: 'Crash / diagnostics backend', category: 'Backend / API' },
+      { test: /(^|\.)ring\.com$|ring\.amazon\.com$/, app: 'Ring', category: 'Smart home' },
+      { test: /blinkforhome\.com$|immedia-semi\.com$/, app: 'Blink', category: 'Smart home' },
+      { test: /amazonalexa\.com$|alexa\.amazon\.com$/, app: 'Alexa', category: 'Smart home' },
+      { test: /nest\.com$|googlehome|meethue\.com$|wyze\.com$|arlo\.com$|tplinkcloud\.com$|smartthings\.com$/, app: 'Smart-home device', category: 'Smart home' },
+      { test: /aaplimg\.com$|smoot\.apple\.com$/, app: 'Apple Safe Browsing / Safari', category: 'System' },
+      { test: /push\.apple\.com$/, app: 'Apple Push Notifications', category: 'System' },
+      { test: /(^|\.)icloud\.com$|icloud-content\.com$/, app: 'iCloud', category: 'System' },
+      { test: /(^|\.)apple\.com$|mzstatic\.com$|apple-dns\.net$/, app: 'Apple services', category: 'System' },
+      { test: /whatsapp\.net$|whatsapp\.com$/, app: 'WhatsApp', category: 'App / service' },
+      { test: /instagram\.com$|instagram\.net$|cdninstagram\.com$/, app: 'Instagram', category: 'App / service' },
+      { test: /messenger\.com$/, app: 'Messenger', category: 'App / service' },
+      { test: /facebook\.com$|fbcdn\.net$|meta\.com$/, app: 'Facebook / Meta', category: 'App / service' },
+      { test: /tiktok\.com$|tiktokv\.com$|tiktokcdn\.com$|byteoversea\.com$|muscdn\.com$/, app: 'TikTok', category: 'App / service' },
+      { test: /snapchat\.com$|sc-cdn\.net$/, app: 'Snapchat', category: 'App / service' },
+      { test: /discord\.com$|discordapp\.com$|discord\.gg$|discord\.media$/, app: 'Discord', category: 'App / service' },
+      { test: /youtube\.com$|googlevideo\.com$|ytimg\.com$|youtubei\.googleapis\.com$/, app: 'YouTube', category: 'App / service' },
+      { test: /netflix\.com$|nflxvideo\.net$|nflxext\.com$|nflximg\.net$/, app: 'Netflix', category: 'App / service' },
+      { test: /spotify\.com$|spotifycdn\.com$|scdn\.co$/, app: 'Spotify', category: 'App / service' },
+      { test: /playstation\.com$|playstation\.net$|sonyentertainmentnetwork\.com$/, app: 'PlayStation', category: 'App / service' },
+      { test: /xbox\.com$|xboxlive\.com$|minecraft\.net$/, app: 'Xbox / Minecraft', category: 'App / service' },
+      { test: /roblox\.com$|rbxcdn\.com$/, app: 'Roblox', category: 'App / service' },
+      { test: /twitch\.tv$|ttvnw\.net$/, app: 'Twitch', category: 'App / service' },
+      { test: /(^|\.)x\.com$|twitter\.com$|twimg\.com$/, app: 'X / Twitter', category: 'App / service' },
+      { test: /reddit\.com$|redditmedia\.com$|redd\.it$/, app: 'Reddit', category: 'App / service' },
+      { test: /pinterest\.com$|pinimg\.com$/, app: 'Pinterest', category: 'App / service' },
+      { test: /hulu\.com$|disneyplus\.com$|hbomax\.com$|paramountplus\.com$|peacocktv\.com$/, app: 'Streaming video', category: 'App / service' },
+      { test: /edgenuity\.com$|instructure\.com$|clever\.com$|classlink\.com$/, app: 'School platform', category: 'School' },
+      { test: /zoom\.us$|teams\.microsoft\.com$|facetime|meet\.google\.com$/, app: 'Video calls', category: 'Calls / VoIP', signal: 'voip' },
+      { test: /^mail\.google\.com$/, app: 'Gmail', category: 'App / service' },
+      { test: /^drive\.google\.com$|^docs\.google\.com$/, app: 'Google Drive / Docs', category: 'App / service' },
+      { test: /(^|\.)google\.com$/, app: 'Google', category: 'App / service' },
+      { test: /googleapis\.com$|gstatic\.com$|googleusercontent\.com$|firebaseio\.com$|firestore\.googleapis\.com$/, app: 'Google backend / APIs', category: 'Backend / API' },
+      { test: /microsoft\.com$|live\.com$|office\.com$|outlook\.com$|bing\.com$/, app: 'Microsoft', category: 'App / service' },
+      { test: /(^|\.)amazon\.com$/, app: 'Amazon', category: 'App / service' },
+      { test: /amazonaws\.com$|cloudfront\.net$|(^|\.)a2z\.com$/, app: 'Amazon cloud backend', category: 'Backend / API' },
+      { test: /akamaized\.net$|akamai\.net$|edgesuite\.net$|fastly\.net$|cloudflare\.com$|azureedge\.net$|windows\.net$|supabase\.co$|vercel\.app$/, app: 'Shared CDN / cloud backend', category: 'Backend / API' }
+    ];
+    function dnsRoot(domain) { var p = String(domain || '').split('.'); return p.length >= 2 ? p.slice(-2).join('.') : domain; }
+    function dnsPrettify(root) {
+      var parts = String(root || '').split('.');
+      var sld = parts.length >= 2 ? parts[parts.length - 2] : root;
+      return sld.replace(/[-_]+/g, ' ').split(' ').map(function (w) {
+        return w.length <= 3 ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1);
+      }).join(' ') || root;
+    }
+    function classifyDns(domainRaw, rootRaw) {
+      var domain = String(domainRaw || '').toLowerCase();
+      var root = String(rootRaw || dnsRoot(domain)).toLowerCase();
+      for (var i = 0; i < DNS_RULES.length; i++) {
+        if (DNS_RULES[i].test.test(domain)) return DNS_RULES[i];
+      }
+      if (/\.edu$/.test(root)) return { app: dnsPrettify(root), category: 'School' };
+      var labels = domain.split('.').slice(0, Math.max(0, domain.split('.').length - 2));
+      var backend = ['api','gateway','telemetry','metrics','analytics','crash','config','remoteconfig','push','mqtt','socket','backend','sync','events','logging','collector','embedded','sdk'];
+      if (labels.some(function (l) { return backend.indexOf(l) >= 0 || l.indexOf('api-') === 0 || /-api$/.test(l); })) {
+        return { app: dnsPrettify(root) + ' backend', category: 'Backend / API' };
+      }
+      return { app: dnsPrettify(root), category: 'Other / unknown' };
+    }
+    function isBackgroundCategory(c) { return c === 'Backend / API' || c === 'Ads & tracking' || c === 'System'; }
+
+    /* ---------- device identity (never guess a person) ---------- */
+    function isIpValue(v) { return /^\d{1,3}(\.\d{1,3}){3}$/.test(v) || (/^[0-9a-f]*:[0-9a-f:]+$/i.test(v) && v.indexOf(':') >= 0); }
+    function isPrivateIp(v) {
+      var p = v.split('.').map(Number);
+      if (p.length !== 4 || p.some(isNaN)) return false;
+      return p[0] === 10 || p[0] === 127 || (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+        (p[0] === 192 && p[1] === 168) || (p[0] === 169 && p[1] === 254) || (p[0] === 192 && p[1] === 168);
+    }
+    function routerLabelForIp(ip) {
+      if (!window.appState || !Array.isArray(appState.devices)) return '';
+      var d = appState.devices.find(function (x) { return x.lanIp === ip; });
+      if (!d) return '';
+      var n = String(d.name || '').trim();
+      return (/^(host|unknown|device)\b/i.test(n) || n === ip) ? '' : n;
+    }
+    function dnsIdentity(profileId, profileName, rawDevice) {
+      var raw = String(rawDevice || '').trim();
+      var home = /\b(home|router)\b/i.test(profileName || '');
+      var unknownLabel = home ? 'Home / device unknown' : 'Unknown device';
+      if (!raw || /^unknown( device)?$/i.test(raw)) {
+        return { key: profileId + '|__unknown__', label: unknownLabel, raw: '', known: false, homeUnknown: home, canRename: false, source: 'unknown' };
+      }
+      if (isIpValue(raw)) {
+        if (isPrivateIp(raw)) {
+          var key = profileId + '|' + raw;
+          var custom = dnsState.labels[key] || routerLabelForIp(raw) || '';
+          return { key: key, label: custom || ('Unknown device · ' + raw), raw: raw, known: Boolean(custom), homeUnknown: false, canRename: true, source: 'lan-ip' };
+        }
+        return { key: profileId + '|__unknown__', label: unknownLabel, raw: raw, known: false, homeUnknown: home, canRename: false, source: 'unknown' };
+      }
+      var k2 = profileId + '|' + raw;
+      return { key: k2, label: dnsState.labels[k2] || raw, raw: raw, known: true, homeUnknown: false, canRename: true, source: 'profile-device' };
+    }
+
+    /* ---------- NextDNS fetch (direct or HP/Chromebook bridge) ---------- */
+    function nextDnsFetch(path, init) {
+      init = init || {};
+      var base = dnsBridge() || 'https://api.nextdns.io';
+      var headers = {};
+      if (dnsKey()) headers['X-Api-Key'] = dnsKey();
+      if (init.body !== undefined) headers['Content-Type'] = 'application/json';
+      var ctrl = new AbortController();
+      var timer = setTimeout(function () { ctrl.abort(); }, 20000);
+      return fetch(base + path, {
+        method: init.method || 'GET', headers: headers,
+        body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
+        signal: ctrl.signal, cache: 'no-store'
+      }).then(function (res) {
+        return res.text().then(function (text) {
+          var data = null;
+          try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+          var inner = data && typeof data === 'object' && 'data' in data ? data.data : data;
+          return { ok: res.ok, status: res.status, data: inner };
+        });
+      }).finally(function () { clearTimeout(timer); });
+    }
+    function dnsFetchErrorMessage(err) {
+      if (err && err.name === 'AbortError') return 'NextDNS did not answer in 20 seconds. Check the bridge / connection and tap Refresh.';
+      if (dnsBridge()) return 'Could not reach your bridge at ' + dnsBridge() + ' (' + (err && err.message ? err.message : 'network error') + '). Is the HP/Chromebook on and on the same network or Tailscale? Nothing was faked — no logs shown.';
+      return 'The browser blocked the direct NextDNS request — NextDNS does not let third-party web pages send the API key. Add your HP/Chromebook bridge address in Settings (it carries the key for the app), or import a log export below. No demo traffic is shown instead.';
+    }
+
+    function saveDnsCache() {
+      try {
+        var events = dnsState.events.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, 4000);
+        localStorage.setItem(DNS_KEYS.CACHE, JSON.stringify({
+          profiles: dnsState.profiles, events: events, lastFetch: dnsState.lastFetch, source: dnsState.source
+        }));
+      } catch (e) {}
+    }
+    function mergeDnsEvents(incoming) {
+      var seen = {};
+      dnsState.events.forEach(function (e) { seen[e.ts + '|' + e.profileId + '|' + e.device + '|' + e.domain] = true; });
+      var added = 0;
+      incoming.forEach(function (e) {
+        var k = e.ts + '|' + e.profileId + '|' + e.device + '|' + e.domain;
+        if (!seen[k]) { seen[k] = true; dnsState.events.push(e); added++; }
+      });
+      dnsState.events.sort(function (a, b) { return b.ts - a.ts; });
+      if (dnsState.events.length > 8000) dnsState.events = dnsState.events.slice(0, 8000);
+      return added;
+    }
+
+    function refreshDns(manual) {
+      if (dnsState.loading) return Promise.resolve();
+      if (!dnsConfigured()) {
+        dnsState.error = 'Not connected yet. Open Settings and paste your NextDNS API key there — never in chat.';
+        renderDns(); renderPause(); return Promise.resolve();
+      }
+      dnsState.loading = true;
+      var btn = document.getElementById('btn-dns-refresh');
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading logs…'; }
+      setDnsStatus('Loading your profiles and logs from NextDNS' + (dnsBridge() ? ' through your bridge…' : '…'));
+      return nextDnsFetch('/profiles').then(function (res) {
+        if (!res.ok) throw new Error('NextDNS error ' + res.status + ' — check the API key in Settings.');
+        var list = Array.isArray(res.data) ? res.data : [];
+        dnsState.profiles = list.slice(0, 12).filter(function (p) { return p && p.id; }).map(function (p) {
+          return { id: String(p.id), name: String(p.name || 'Unnamed profile'), role: String(p.role || '') };
+        });
+        if (!dnsState.profiles.length) throw new Error('No NextDNS profiles found on this account.');
+        var from = '-' + dnsState.windowMin + 'm';
+        return Promise.all(dnsState.profiles.map(function (profile) {
+          return nextDnsFetch('/profiles/' + encodeURIComponent(profile.id) + '/logs?limit=500&from=' + from)
+            .then(function (r) {
+              if (!r.ok) return { profile: profile, error: 'HTTP ' + r.status, rows: [] };
+              return { profile: profile, rows: Array.isArray(r.data) ? r.data : [] };
+            })
+            .catch(function (e) { return { profile: profile, error: e.message, rows: [] }; });
+        }));
+      }).then(function (results) {
+        var incoming = [], errors = [];
+        results.forEach(function (r) {
+          if (r.error) errors.push(r.profile.name + ': ' + r.error);
+          r.rows.forEach(function (row) {
+            var domain = typeof row.domain === 'string' ? row.domain : '';
+            var ts = typeof row.timestamp === 'string' ? Date.parse(row.timestamp) : NaN;
+            if (!domain || isNaN(ts)) return;
+            var deviceName = row.device && typeof row.device.name === 'string' ? row.device.name : '';
+            incoming.push({
+              ts: ts, domain: domain, root: typeof row.root === 'string' && row.root ? row.root : dnsRoot(domain),
+              status: typeof row.status === 'string' ? row.status : 'default',
+              protocol: typeof row.protocol === 'string' ? row.protocol : '',
+              device: deviceName || (typeof row.clientIp === 'string' ? row.clientIp : ''),
+              profileId: r.profile.id, profileName: r.profile.name
+            });
+          });
+        });
+        mergeDnsEvents(incoming);
+        dnsState.lastFetch = Date.now();
+        dnsState.source = dnsBridge() ? 'NextDNS via your bridge' : 'NextDNS direct';
+        dnsState.error = errors.length ? ('Some profiles did not load — ' + errors.join('; ')) : '';
+        saveDnsCache();
+        setDnsStatus('Live — ' + dnsState.profiles.length + ' profile(s), ' + incoming.length + ' log row(s) just loaded · ' +
+          new Date(dnsState.lastFetch).toLocaleTimeString() + (dnsState.error ? ' · ' + dnsState.error : ''));
+        logAgent('Live DNS refreshed: ' + dnsState.profiles.length + ' profiles, ' + incoming.length + ' rows.', 'success');
+      }).catch(function (err) {
+        dnsState.error = /NextDNS error|No NextDNS/.test(err.message) ? err.message : dnsFetchErrorMessage(err);
+        setDnsStatus(dnsState.error);
+        logAgent('Live DNS: ' + dnsState.error, 'error');
+        if (manual) showToast('Live DNS needs attention — see the message in Live DNS', 'warn');
+      }).finally(function () {
+        dnsState.loading = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Refresh logs'; }
+        renderDns(); renderPause(); updateDnsSettingsBadge();
+      });
+    }
+    function setDnsStatus(text) {
+      var el = document.getElementById('dns-status');
+      if (el) el.textContent = text;
+      var s = document.getElementById('dns-settings-status');
+      if (s && text) s.textContent = text;
+    }
+    function setDnsWindow(min) {
+      dnsState.windowMin = min;
+      document.querySelectorAll('[data-dns-window]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-dns-window')) === min));
+      });
+      if (dnsConfigured()) refreshDns(false); else renderDns();
+    }
+    function setDnsAutoRefresh(on) {
+      dnsState.auto = on;
+      try { localStorage.setItem(DNS_KEYS.AUTO, on ? '1' : '0'); } catch (e) {}
+      if (dnsState.timer) { clearInterval(dnsState.timer); dnsState.timer = null; }
+      if (on) dnsState.timer = setInterval(function () { if (!document.hidden) refreshDns(false); }, 30000);
+    }
+
+    /* ---------- settings ---------- */
+    function updateDnsSettingsBadge() {
+      var badge = document.getElementById('dns-key-badge');
+      if (badge) {
+        badge.textContent = dnsKey() ? 'key saved on this device' : (dnsBridge() ? 'bridge set — no key here' : 'no key on this device');
+        badge.className = 'ops-badge ' + (dnsConfigured() ? 'ops-badge-ok' : '');
+      }
+      var bridgeInput = document.getElementById('nextdns-bridge-url');
+      if (bridgeInput && document.activeElement !== bridgeInput) bridgeInput.value = dnsBridge();
+    }
+    function saveDnsKey() {
+      var input = document.getElementById('nextdns-api-key');
+      var value = input.value.trim();
+      if (!value) { setDnsStatus('Paste your NextDNS API key first — from my.nextdns.io/account.'); return; }
+      try { localStorage.setItem(DNS_KEYS.API_KEY, value); } catch (e) { setDnsStatus('This browser would not save the key (private mode?).'); return; }
+      input.value = '';
+      updateDnsSettingsBadge();
+      setDnsStatus('Key saved on this device only. Loading your profiles and logs…');
+      showToast('NextDNS key saved on this device', 'success');
+      refreshDns(true);
+    }
+    function removeDnsKey() {
+      try { localStorage.removeItem(DNS_KEYS.API_KEY); } catch (e) {}
+      updateDnsSettingsBadge();
+      setDnsStatus('Key removed from this device. Cached logs stay until you clear them in Live DNS.');
+      renderDns(); renderPause();
+    }
+    function saveDnsBridge() {
+      var value = document.getElementById('nextdns-bridge-url').value.trim().replace(/\/+$/, '');
+      if (value && !/^https?:\/\//i.test(value)) { setDnsStatus('Bridge address must start with http:// or https://'); return; }
+      try {
+        if (value) localStorage.setItem(DNS_KEYS.BRIDGE, value);
+        else localStorage.removeItem(DNS_KEYS.BRIDGE);
+      } catch (e) {}
+      updateDnsSettingsBadge();
+      setDnsStatus(value ? 'Bridge saved: ' + value + '. Loading logs through it…' : 'Bridge cleared.');
+      if (dnsConfigured()) refreshDns(true);
+    }
+    function clearDnsCache() {
+      dnsState.events = []; dnsState.lastFetch = null; dnsState.source = '';
+      try { localStorage.removeItem(DNS_KEYS.CACHE); } catch (e) {}
+      document.getElementById('dns-import-status').textContent = 'Cached logs cleared from this device.';
+      renderDns();
+    }
+
+    /* ---------- import a log export ---------- */
+    function importDnsLogFile(input) {
+      var file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      file.text().then(function (text) {
+        var rows = [];
+        var trimmed = text.trim();
+        if (trimmed.charAt(0) === '{' || trimmed.charAt(0) === '[') {
+          var data = JSON.parse(trimmed);
+          rows = Array.isArray(data) ? data : (data.data || data.logs || data.events || []);
+        } else {
+          var parsed = parseCsvRows(trimmed);
+          var header = (parsed[0] || []).map(function (c) { return c.toLowerCase().replace(/[^a-z0-9]/g, ''); });
+          rows = parsed.slice(1).map(function (cells) {
+            var obj = {};
+            header.forEach(function (h, i) { obj[h] = cells[i] || ''; });
+            return obj;
+          });
+        }
+        var incoming = [];
+        rows.forEach(function (row) {
+          if (!row || typeof row !== 'object') return;
+          var domain = row.domain || row.Domain || row.host || '';
+          var tsRaw = row.timestamp || row.time || row.date || row.ts || '';
+          var ts = typeof tsRaw === 'number' ? tsRaw : Date.parse(tsRaw);
+          if (!domain || isNaN(ts)) return;
+          var device = (row.device && row.device.name) || row.device || row.devicename || row.clientIp || row.clientip || row.ip || '';
+          incoming.push({
+            ts: ts, domain: String(domain), root: String(row.root || dnsRoot(String(domain))),
+            status: String(row.status || 'default'), protocol: String(row.protocol || ''),
+            device: String(device || ''), profileId: String(row.profileId || row.profileid || 'import'),
+            profileName: String(row.profileName || row.profilename || row.profile || 'Imported logs')
+          });
+        });
+        if (!incoming.length) throw new Error('no log rows with a domain and timestamp were found');
+        var added = mergeDnsEvents(incoming);
+        dnsState.lastFetch = Date.now(); dnsState.source = 'Imported log file';
+        saveDnsCache();
+        document.getElementById('dns-import-status').textContent =
+          'Imported ' + added + ' new log row(s) from ' + file.name + ' — split per device below.';
+        renderDns();
+      }).catch(function (err) {
+        document.getElementById('dns-import-status').textContent = 'Import failed: ' + err.message + '. Current logs untouched.';
+      });
+    }
+
+    /* ---------- rendering: device-first buckets ---------- */
+    function dnsBuckets() {
+      var cutoff = Date.now() - dnsState.windowMin * 60000;
+      var query = (document.getElementById('dns-search') ? document.getElementById('dns-search').value : '').trim().toLowerCase();
+      var buckets = new Map();
+      var ensure = function (identity, profileName) {
+        if (!buckets.has(identity.key)) {
+          buckets.set(identity.key, {
+            identity: identity, profileName: profileName || '', events: [],
+            total: 0, blocked: 0, last: 0
+          });
+        }
+        return buckets.get(identity.key);
+      };
+      dnsState.events.forEach(function (e) {
+        if (e.ts < cutoff) return;
+        var identity = dnsIdentity(e.profileId, e.profileName, e.device);
+        var bucket = ensure(identity, e.profileName);
+        var c = classifyDns(e.domain, e.root);
+        var ev = Object.assign({}, e, { app: c.app, category: c.category, signal: c.signal || '' });
+        bucket.events.push(ev);
+        bucket.total++;
+        if (e.status === 'blocked') bucket.blocked++;
+        if (e.ts > bucket.last) bucket.last = e.ts;
+      });
+      /* Devices with no profile of their own still get their own bucket:
+         LAN devices from your map/imports, even with zero DNS traffic. */
+      if (window.appState && Array.isArray(appState.devices)) {
+        appState.devices.forEach(function (d) {
+          if (!d.lanIp || ['router', 'mesh'].indexOf(d.type) >= 0) return;
+          var matched = Array.from(buckets.values()).some(function (b) { return b.identity.raw === d.lanIp; });
+          if (matched) return;
+          var identity = {
+            key: 'lan|' + d.lanIp, label: d.name || ('Unknown device · ' + d.lanIp), raw: d.lanIp,
+            known: Boolean(d.name && !/^(host|unknown)/i.test(d.name)), homeUnknown: false,
+            canRename: true, source: 'router-import'
+          };
+          var b = ensure(identity, 'No profile — home device');
+          b.quiet = true;
+        });
+      }
+      var list = Array.from(buckets.values());
+      list.forEach(function (b) { b.events.sort(function (a, c) { return c.ts - a.ts; }); });
+      if (query) {
+        list = list.map(function (b) {
+          var copy = Object.assign({}, b, {
+            events: b.events.filter(function (e) {
+              return (e.app + ' ' + e.domain + ' ' + e.root + ' ' + e.category).toLowerCase().indexOf(query) >= 0;
+            })
+          });
+          copy.filteredTotal = copy.events.length;
+          return copy;
+        }).filter(function (b) { return b.events.length > 0; });
+      }
+      list.sort(function (a, b) {
+        var rank = function (x) { return x.identity.homeUnknown ? 2 : (x.total === 0 ? 3 : (x.identity.known ? 0 : 1)); };
+        return rank(a) - rank(b) || b.last - a.last || b.total - a.total;
+      });
+      return list;
+    }
+    function fmtDnsTime(ts) {
+      if (!ts) return 'not seen in this window';
+      var d = new Date(ts);
+      var today = new Date().toDateString() === d.toDateString();
+      return (today ? '' : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ') +
+        d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    function bucketHtml(b) {
+      var id = b.identity;
+      var initial = escapeHtml((id.label || '?').trim().charAt(0).toUpperCase() || '?');
+      var main = b.events.filter(function (e) { return !isBackgroundCategory(e.category); });
+      var background = b.events.filter(function (e) { return isBackgroundCategory(e.category); });
+      var voip = b.events.filter(function (e) { return e.signal === 'voip' || e.category === 'Calls / VoIP'; });
+      var vpn = b.events.filter(function (e) { return e.signal === 'vpn' || e.signal === 'alternate-dns'; });
+
+      /* plain feed: grouped by app, newest first */
+      var feedMap = new Map();
+      main.forEach(function (e) {
+        var k = e.app + '|' + e.category;
+        if (!feedMap.has(k)) feedMap.set(k, { app: e.app, category: e.category, count: 0, blocked: 0, last: 0, domains: new Set(), signal: e.signal });
+        var f = feedMap.get(k);
+        f.count++; if (e.status === 'blocked') f.blocked++;
+        if (e.ts > f.last) f.last = e.ts;
+        f.domains.add(e.domain);
+      });
+      var feed = Array.from(feedMap.values()).sort(function (a, c) { return c.last - a.last; }).slice(0, 14);
+      var feedHtml = feed.length ? feed.map(function (f) {
+        return '<div class="dns-feed-row"><div style="min-width:0"><span class="dns-feed-app">' + escapeHtml(id.label) + ' — ' + escapeHtml(f.app) + '</span>' +
+          (f.blocked ? ' <span class="dns-blocked">' + f.blocked + ' blocked</span>' : '') +
+          '<div class="dns-feed-sub">' + escapeHtml(f.category) + ' · ' + f.count + ' lookup' + (f.count === 1 ? '' : 's') +
+          (f.domains.size ? ' · ' + escapeHtml(Array.from(f.domains).slice(0, 3).join(', ')) + (f.domains.size > 3 ? ' +' + (f.domains.size - 3) + ' more' : '') : '') +
+          '</div></div><span class="dns-feed-time">' + fmtDnsTime(f.last) + '</span></div>';
+      }).join('') : '<p class="dns-meta">' + (b.total ? 'Only background calls in this window — see below.' : 'No DNS logs for this device in this window. It still keeps its own place here.') + '</p>';
+
+      /* app activity for this device */
+      var appMap = new Map();
+      b.events.forEach(function (e) {
+        var k = e.app + '|' + e.category;
+        if (!appMap.has(k)) appMap.set(k, { app: e.app, category: e.category, count: 0, blocked: 0, last: 0, minutes: new Set() });
+        var a = appMap.get(k);
+        a.count++; if (e.status === 'blocked') a.blocked++;
+        if (e.ts > a.last) a.last = e.ts;
+        a.minutes.add(Math.floor(e.ts / 60000));
+      });
+      var apps = Array.from(appMap.values()).sort(function (a, c) { return c.count - a.count; }).slice(0, 8);
+      var maxCount = apps.length ? apps[0].count : 1;
+      var appsHtml = apps.length ? apps.map(function (a) {
+        var pct = b.total ? Math.round(a.count / b.total * 100) : 0;
+        return '<div class="dns-app-row"><div class="flex-1" style="min-width:150px"><strong class="text-white">' + escapeHtml(a.app) + '</strong> ' +
+          '<span class="dns-meta">' + escapeHtml(a.category) + '</span>' +
+          '<div class="dns-bar"><div style="width:' + Math.max(4, Math.round(a.count / maxCount * 100)) + '%"></div></div></div>' +
+          '<span class="dns-meta">' + a.count + ' · ' + pct + '% · active ' + a.minutes.size + ' min' +
+          (a.blocked ? ' · ' + a.blocked + ' blocked' : '') + ' · last ' + fmtDnsTime(a.last) + '</span></div>';
+      }).join('') : '';
+
+      var bgByApp = new Map();
+      background.forEach(function (e) {
+        var k = e.app + '|' + e.category;
+        if (!bgByApp.has(k)) bgByApp.set(k, { app: e.app, category: e.category, count: 0, blocked: 0, domains: new Set() });
+        var g = bgByApp.get(k);
+        g.count++; if (e.status === 'blocked') g.blocked++; g.domains.add(e.domain);
+      });
+      var bgHtml = background.length ?
+        '<details class="dns-details"><summary>Background &amp; embedded — ' + background.length + ' call' + (background.length === 1 ? '' : 's') + ' collapsed (backend, ads, system)</summary>' +
+        Array.from(bgByApp.values()).sort(function (a, c) { return c.count - a.count; }).map(function (g) {
+          return '<div class="dns-raw">' + escapeHtml(g.app) + ' · ' + escapeHtml(g.category) + ' · ' + g.count +
+            (g.blocked ? ' · ' + g.blocked + ' blocked' : '') + '<br/>' +
+            escapeHtml(Array.from(g.domains).slice(0, 6).join(', ')) + (g.domains.size > 6 ? ' +' + (g.domains.size - 6) + ' more' : '') + '</div>';
+        }).join('') + '</details>' : '';
+
+      var rawHtml = b.events.length ?
+        '<details class="dns-details"><summary>Raw lookups for this device only — ' + b.events.length + '</summary>' +
+        b.events.slice(0, 60).map(function (e) {
+          return '<div class="dns-raw">' + fmtDnsTime(e.ts) + ' · ' + escapeHtml(e.domain) + ' · ' + escapeHtml(e.app) +
+            ' · ' + escapeHtml(e.status) + (e.protocol ? ' · ' + escapeHtml(e.protocol) : '') + '</div>';
+        }).join('') + (b.events.length > 60 ? '<div class="dns-raw">…and ' + (b.events.length - 60) + ' more in this window</div>' : '') + '</details>' : '';
+
+      var labelForm = id.canRename ?
+        '<form class="dns-label-form" onsubmit="return labelDnsDevice(event,\'' + encodeURIComponent(id.key) + '\')">' +
+        '<input class="net-input" name="label" type="text" placeholder="Label this device — whose is it?" value="' +
+        escapeHtml(dnsState.labels[id.key] || '') + '" aria-label="Label for ' + escapeHtml(id.label) + '" />' +
+        '<button type="submit" class="ops-btn ops-btn-primary">Save label</button></form>' : '';
+
+      var sourceText = id.homeUnknown
+        ? 'Router traffic combined — NextDNS only sees the router here, so this cannot be split by person until each device has its own profile.'
+        : id.source === 'lan-ip' ? 'Home device by LAN address — no profile of its own, still its own logs.'
+        : id.source === 'router-import' ? 'From your device map — no profile of its own, still its own logs.'
+        : 'Named by its encrypted DNS profile.';
+
+      return '<article class="dns-device' + (id.known ? '' : ' unknown') + '">' +
+        '<div class="dns-device-head"><div class="dns-avatar" aria-hidden="true">' + initial + '</div>' +
+        '<div class="flex-1" style="min-width:0"><h3>' + escapeHtml(id.label) + '</h3>' +
+        '<p class="dns-meta">' + escapeHtml(b.profileName || 'No profile') + (id.raw && id.raw !== id.label ? ' · ' + escapeHtml(id.raw) : '') + '</p>' +
+        '<p class="dns-meta">' + sourceText + '</p></div></div>' +
+        '<div class="dns-stats">' +
+        '<span class="dns-stat">' + b.total + ' lookups</span>' +
+        (b.blocked ? '<span class="dns-stat blocked">' + b.blocked + ' blocked</span>' : '') +
+        '<span class="dns-stat">last ' + fmtDnsTime(b.last) + '</span>' +
+        (voip.length ? '<span class="dns-stat voip">☎ Possible call / VoIP setup (STUN/TURN) · ' + voip.length + ' — DNS only, does not prove a call</span>' : '') +
+        (vpn.length ? '<span class="dns-stat voip">VPN / alternate DNS seen · ' + vpn.length + ' — worth a look</span>' : '') +
+        '</div>' +
+        '<h4 class="dns-section-title">What it did</h4>' + feedHtml +
+        (appsHtml ? '<h4 class="dns-section-title">App activity — this device</h4>' + appsHtml +
+          '<p class="dns-meta" style="margin-top:.4rem">DNS activity, not screen time. Shared backends cannot always be pinned to one app.</p>' : '') +
+        bgHtml + rawHtml + labelForm + '</article>';
+    }
+    function renderDns() {
+      var container = document.getElementById('dns-devices');
+      if (!container) return;
+      var buckets = dnsBuckets();
+      var needs = buckets.filter(function (b) { return b.identity.canRename && !b.identity.known; });
+      var needsSection = document.getElementById('dns-needs-name');
+      if (needsSection) {
+        needsSection.hidden = needs.length === 0;
+        document.getElementById('dns-needs-list').innerHTML = needs.map(function (b) {
+          return '<div class="app-row"><div class="app-row-icon" style="background:rgba(245,158,11,.18);color:#fcd34d">?</div>' +
+            '<div class="flex-1" style="min-width:0"><div class="app-row-title">' + escapeHtml(b.identity.label) + '</div>' +
+            '<div class="app-row-sub">' + escapeHtml(b.profileName || 'No profile') + ' · ' + b.total + ' lookups · label it in its card below once you know whose it is — no guessing.</div></div></div>';
+        }).join('');
+      }
+      var badge = document.getElementById('dock-dns-badge');
+      if (badge) { badge.hidden = needs.length === 0; badge.textContent = needs.length || ''; }
+      if (!buckets.length) {
+        container.innerHTML = '<section class="glass-card rounded-2xl p-5 space-y-2">' +
+          '<h3 class="text-base font-bold text-white">' + (dnsConfigured() ? 'No logs in this window yet' : 'Live DNS is not connected yet') + '</h3>' +
+          '<p class="text-sm text-slate-300 leading-relaxed">' + (dnsConfigured()
+            ? 'Your profiles loaded, but no lookups landed in this window — or logging is off for a profile. Try 24 hours, and check test.nextdns.io on the device.'
+            : 'This is real-traffic only — there is no demo mode. Paste your NextDNS API key in Settings (never in chat), add your HP/Chromebook bridge if the browser blocks direct requests, and each device will appear here with its own logs.') + '</p>' +
+          (dnsState.error ? '<p class="text-xs text-amber-300 leading-relaxed">' + escapeHtml(dnsState.error) + '</p>' : '') +
+          '</section>';
+      } else {
+        container.innerHTML = buckets.map(bucketHtml).join('');
+      }
+      renderHomeDns(buckets, needs);
+    }
+    function renderHomeDns(buckets, needs) {
+      buckets = buckets || dnsBuckets();
+      needs = needs || buckets.filter(function (b) { return b.identity.canRename && !b.identity.known; });
+      var title = document.getElementById('home-dns-title');
+      var sub = document.getElementById('home-dns-sub');
+      if (title && sub) {
+        if (dnsState.lastFetch) {
+          var active = buckets.filter(function (b) { return b.total > 0; }).length;
+          title.textContent = 'Live DNS — ' + active + ' device' + (active === 1 ? '' : 's') + ' active';
+          sub.textContent = dnsState.source + ' · updated ' + new Date(dnsState.lastFetch).toLocaleTimeString() +
+            (needs.length ? ' · ' + needs.length + ' need a name' : '');
+        } else if (dnsConfigured()) {
+          title.textContent = 'Live DNS — tap Refresh logs';
+          sub.textContent = dnsState.error || 'Key/bridge saved on this device';
+        }
+      }
+      var pausedCount = Object.keys(dnsState.pauses).length;
+      var pTitle = document.getElementById('home-pause-title');
+      var pSub = document.getElementById('home-pause-sub');
+      if (pTitle && pausedCount) {
+        pTitle.textContent = pausedCount + ' profile' + (pausedCount === 1 ? '' : 's') + ' paused';
+        pSub.textContent = Object.values(dnsState.pauses).map(function (p) { return p.profileName; }).join(', ') + ' — tap to resume';
+      }
+      var section = document.getElementById('home-needs-name');
+      if (section) {
+        section.hidden = needs.length === 0;
+        document.getElementById('home-needs-name-list').innerHTML = needs.map(function (b) {
+          return '<button type="button" class="app-row app-row-button" onclick="showView(\'dns\')">' +
+            '<div class="app-row-icon" style="background:rgba(245,158,11,.18);color:#fcd34d">?</div>' +
+            '<div class="flex-1 text-left" style="min-width:0"><div class="app-row-title">' + escapeHtml(b.identity.label) + '</div>' +
+            '<div class="app-row-sub">' + escapeHtml(b.profileName || 'No profile') + ' · label it once you know whose it is</div></div>' +
+            '<span class="app-chevron">›</span></button>';
+        }).join('');
+      }
+    }
+    function labelDnsDevice(event, encodedKey) {
+      event.preventDefault();
+      var key = decodeURIComponent(encodedKey);
+      var value = event.target.querySelector('input[name="label"]').value.trim();
+      if (value) dnsState.labels[key] = value; else delete dnsState.labels[key];
+      try { localStorage.setItem(DNS_KEYS.LABELS, JSON.stringify(dnsState.labels)); } catch (e) {}
+      /* If this is a LAN device in your map, rename it there too. */
+      var raw = key.split('|').slice(1).join('|');
+      if (value && window.appState && Array.isArray(appState.devices)) {
+        var d = appState.devices.find(function (x) { return x.lanIp === raw; });
+        if (d) { d.name = value; d.friendlyName = value; appState.nicknames[raw] = value; saveDevicesToStorage(); refreshDeviceViews(); }
+      }
+      showToast(value ? 'Labeled “' + value + '”' : 'Label cleared', 'success');
+      renderDns();
+      return false;
+    }
+
+    /* ---------- Pause / Resume per profile ---------- */
+    function savePauses() { try { localStorage.setItem(DNS_KEYS.PAUSES, JSON.stringify(dnsState.pauses)); } catch (e) {} }
+    function renderPause() {
+      var container = document.getElementById('pause-profiles');
+      if (!container) return;
+      var status = document.getElementById('pause-status');
+      if (!dnsState.profiles.length) {
+        if (status) status.textContent = dnsConfigured()
+          ? 'Tap Refresh logs in Live DNS to load your profiles, then Pause works here.'
+          : 'Add your NextDNS key in Settings first — never in chat. Your profiles will load here by name.';
+        container.innerHTML = KNOWN_PROFILE_NAMES.map(function (name) {
+          return '<div class="pause-card"><div style="min-width:0"><div class="app-row-title">' + escapeHtml(name) + '</div>' +
+            '<div class="app-row-sub">Profile you set up — load it with your key to pause or resume.</div></div>' +
+            '<button type="button" class="pause-btn" disabled>Pause</button></div>';
+        }).join('');
+        return;
+      }
+      if (status) status.textContent = 'Loaded from your NextDNS account. Pause affects only that profile.';
+      container.innerHTML = dnsState.profiles.map(function (profile) {
+        var pause = dnsState.pauses[profile.id];
+        var cutoff = Date.now() - dnsState.windowMin * 60000;
+        var mine = dnsState.events.filter(function (e) { return e.profileId === profile.id && e.ts >= cutoff; });
+        var devices = new Set(mine.map(function (e) { return dnsIdentity(e.profileId, e.profileName, e.device).label; }));
+        var blocked = mine.filter(function (e) { return e.status === 'blocked'; }).length;
+        var last = mine.reduce(function (m, e) { return Math.max(m, e.ts); }, 0);
+        var confirming = dnsState.confirmId === profile.id;
+        return '<div class="pause-card' + (pause ? ' paused' : '') + '">' +
+          '<div class="flex-1" style="min-width:0"><div class="app-row-title">' + escapeHtml(profile.name) +
+          (pause ? ' <span class="dns-blocked">PAUSED since ' + fmtDnsTime(pause.pausedAt) + '</span>' : '') + '</div>' +
+          '<div class="app-row-sub">' + (mine.length
+            ? devices.size + ' device' + (devices.size === 1 ? '' : 's') + ' · ' + mine.length + ' lookups · ' + blocked + ' blocked · last ' + fmtDnsTime(last) + ' (this window)'
+            : 'Quiet in this window — no logs yet. The profile still exists and can be paused.') + '</div></div>' +
+          '<button type="button" class="pause-btn' + (pause ? ' resume' : '') + '" onclick="togglePause(\'' + encodeURIComponent(profile.id) + '\')">' +
+          (confirming ? (pause ? 'Tap again to resume ' : 'Tap again to pause ') + escapeHtml(profile.name) : (pause ? 'Resume' : 'Pause')) +
+          '</button></div>';
+      }).join('');
+      renderHomeDns();
+    }
+    function runDnsWrites(writes, what, profile) {
+      var chain = Promise.resolve();
+      for (var i = 0; i < writes.length; i += 8) {
+        (function (batch) {
+          chain = chain.then(function () {
+            return Promise.all(batch.map(function (w) { return w(); })).then(function (results) {
+              var failed = results.find(function (r) { return !r.ok && r.status !== 404; });
+              if (failed) throw new Error('NextDNS error ' + failed.status + ' ' + what + ' on ' + profile.name + ' — tap Resume to undo a partial pause.');
+            });
+          });
+        })(writes.slice(i, i + 8));
+      }
+      return chain;
+    }
+    function readDnsList(profile, list) {
+      return nextDnsFetch('/profiles/' + encodeURIComponent(profile.id) + '/' + list).then(function (res) {
+        if (!res.ok) throw new Error('NextDNS error ' + res.status + ' reading ' + profile.name + ' ' + list + ' — pause not applied.');
+        return Array.isArray(res.data) ? res.data : [];
+      });
+    }
+    function listStateOf(entries, id) {
+      var entry = entries.find(function (e) { return e.id === id; });
+      return entry ? { exists: true, active: entry.active !== false } : { exists: false, active: false };
+    }
+    function pauseProfile(profile) {
+      var pid = encodeURIComponent(profile.id);
+      return Promise.all([
+        nextDnsFetch('/profiles/' + pid + '/parentalControl/categories'),
+        readDnsList(profile, 'denylist'),
+        readDnsList(profile, 'allowlist')
+      ]).then(function (results) {
+        var categoriesRes = results[0], denylist = results[1], allowlist = results[2];
+        if (!categoriesRes.ok) throw new Error('NextDNS error ' + categoriesRes.status + ' reading ' + profile.name + ' — pause not applied.');
+        var selected = Array.isArray(categoriesRes.data) ? categoriesRes.data : [];
+        var previous = { categories: {}, tlds: {}, allowlist: {} };
+        PAUSE_CATEGORIES.forEach(function (cat) {
+          var entry = selected.find(function (e) { return e.id === cat; });
+          previous.categories[cat] = entry
+            ? { exists: true, active: entry.active !== false, recreation: entry.recreation === true }
+            : { exists: false, active: false, recreation: false };
+        });
+        PAUSE_TLDS.forEach(function (tld) { previous.tlds[tld] = listStateOf(denylist, tld); });
+        PAUSE_ALLOWLIST.forEach(function (d) { previous.allowlist[d] = listStateOf(allowlist, d); });
+        dnsState.pauses[profile.id] = { profileName: profile.name, pausedAt: Date.now(), previous: previous };
+        savePauses(); renderPause();
+        return runDnsWrites(PAUSE_ALLOWLIST.filter(function (d) { return !previous.allowlist[d].exists; }).map(function (domain) {
+          return function () { return nextDnsFetch('/profiles/' + pid + '/allowlist', { method: 'POST', body: { id: domain, active: true } }); };
+        }), 'protecting NextDNS during pause', profile).then(function () {
+          return runDnsWrites(PAUSE_CATEGORIES.map(function (cat) {
+            return function () {
+              return previous.categories[cat].exists
+                ? nextDnsFetch('/profiles/' + pid + '/parentalControl/categories/' + cat, { method: 'PATCH', body: { active: true, recreation: false } })
+                : nextDnsFetch('/profiles/' + pid + '/parentalControl/categories', { method: 'POST', body: { id: cat, active: true, recreation: false } });
+            };
+          }), 'pausing categories', profile);
+        }).then(function () {
+          return runDnsWrites(PAUSE_TLDS.map(function (tld) {
+            return function () {
+              return previous.tlds[tld].exists
+                ? nextDnsFetch('/profiles/' + pid + '/denylist/' + tld, { method: 'PATCH', body: { active: true } })
+                : nextDnsFetch('/profiles/' + pid + '/denylist', { method: 'POST', body: { id: tld, active: true } });
+            };
+          }), 'pausing domain endings', profile);
+        });
+      });
+    }
+    function resumeProfile(profile) {
+      var pid = encodeURIComponent(profile.id);
+      var previous = (dnsState.pauses[profile.id] && dnsState.pauses[profile.id].previous) || { categories: {}, tlds: {}, allowlist: {} };
+      var tldWrites = [];
+      PAUSE_TLDS.forEach(function (tld) {
+        var prev = previous.tlds[tld];
+        if (!prev) return;
+        tldWrites.push(function () {
+          return prev.exists
+            ? nextDnsFetch('/profiles/' + pid + '/denylist/' + tld, { method: 'PATCH', body: { active: prev.active } })
+            : nextDnsFetch('/profiles/' + pid + '/denylist/' + tld, { method: 'DELETE' });
+        });
+      });
+      var catWrites = [];
+      PAUSE_CATEGORIES.forEach(function (cat) {
+        var prev = previous.categories[cat];
+        if (!prev) return;
+        catWrites.push(function () {
+          return prev.exists
+            ? nextDnsFetch('/profiles/' + pid + '/parentalControl/categories/' + cat, { method: 'PATCH', body: { active: prev.active, recreation: prev.recreation } })
+            : nextDnsFetch('/profiles/' + pid + '/parentalControl/categories/' + cat, { method: 'DELETE' });
+        });
+      });
+      var allowWrites = [];
+      PAUSE_ALLOWLIST.forEach(function (domain) {
+        var prev = previous.allowlist[domain];
+        if (!prev || prev.exists) return;
+        allowWrites.push(function () { return nextDnsFetch('/profiles/' + pid + '/allowlist/' + domain, { method: 'DELETE' }); });
+      });
+      return runDnsWrites(tldWrites, 'resuming domain endings', profile)
+        .then(function () { return runDnsWrites(catWrites, 'resuming categories', profile); })
+        .then(function () { return runDnsWrites(allowWrites, 'resuming NextDNS allowlist', profile); })
+        .then(function () { delete dnsState.pauses[profile.id]; savePauses(); });
+    }
+    function togglePause(encodedId) {
+      var id = decodeURIComponent(encodedId);
+      var profile = dnsState.profiles.find(function (p) { return p.id === id; });
+      if (!profile) return;
+      if (dnsState.confirmId !== id) {
+        dnsState.confirmId = id;
+        renderPause();
+        clearTimeout(dnsState.confirmTimer);
+        dnsState.confirmTimer = setTimeout(function () { dnsState.confirmId = ''; renderPause(); }, 6000);
+        return;
+      }
+      dnsState.confirmId = '';
+      var status = document.getElementById('pause-status');
+      var pausing = !dnsState.pauses[id];
+      if (status) status.textContent = (pausing ? 'Pausing ' : 'Resuming ') + profile.name + '…';
+      (pausing ? pauseProfile(profile) : resumeProfile(profile)).then(function () {
+        if (status) status.textContent = profile.name + (pausing
+          ? ' is paused. Cached lookups can linger a few minutes; .edu/.gov stay open.'
+          : ' is resumed — restored exactly as it was before the pause.');
+        showToast(profile.name + (pausing ? ' paused' : ' resumed'), 'success');
+        logAgent('NextDNS profile ' + profile.name + (pausing ? ' paused.' : ' resumed.'), 'success');
+      }).catch(function (err) {
+        var msg = /NextDNS error/.test(err.message) ? err.message : dnsFetchErrorMessage(err);
+        if (status) status.textContent = msg;
+        showToast('Pause needs attention — see Pause tab', 'error');
+      }).finally(function () { renderPause(); });
+    }
+
+    /* ---------- init ---------- */
+    window.addEventListener('DOMContentLoaded', function () {
+      try {
+        dnsState.labels = JSON.parse(localStorage.getItem(DNS_KEYS.LABELS) || '{}') || {};
+        dnsState.pauses = JSON.parse(localStorage.getItem(DNS_KEYS.PAUSES) || '{}') || {};
+        var cache = JSON.parse(localStorage.getItem(DNS_KEYS.CACHE) || 'null');
+        if (cache) {
+          dnsState.profiles = Array.isArray(cache.profiles) ? cache.profiles : [];
+          dnsState.events = Array.isArray(cache.events) ? cache.events : [];
+          dnsState.lastFetch = cache.lastFetch || null;
+          dnsState.source = cache.source || '';
+          if (dnsState.lastFetch) setDnsStatus('Showing logs cached on this device from ' +
+            new Date(dnsState.lastFetch).toLocaleString() + ' — tap Refresh logs for live.');
+        }
+        dnsState.auto = localStorage.getItem(DNS_KEYS.AUTO) === '1';
+      } catch (e) {}
+      var autoBox = document.getElementById('dns-auto-refresh');
+      if (autoBox) autoBox.checked = dnsState.auto;
+      var dateEl = document.getElementById('home-date');
+      if (dateEl) dateEl.textContent = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+      updateDnsSettingsBadge();
+      renderDns(); renderPause();
+      var hash = (location.hash || '').replace('#', '');
+      if (['home', 'dns', 'devices', 'pause', 'settings'].indexOf(hash) >= 0) showView(hash);
+      if (dnsConfigured()) refreshDns(false);
+      if (dnsState.auto) setDnsAutoRefresh(true);
+    });
+  </script>
+  <script>
+    /* Install opsOg: Home Screen app hint.
+       Hidden when already running standalone (installed) — the app
+       never nags itself. Dismissal is remembered on this browser;
+       the header "Install app" button always brings the steps back. */
+    (function () {
+      var hint = document.getElementById('install-hint');
+      var showBtn = document.getElementById('btn-show-install');
+      var installBtn = document.getElementById('btn-install-app');
+      var dismissBtn = document.getElementById('btn-dismiss-install');
+      var steps = document.getElementById('install-steps');
+      if (!hint) return;
+
+      var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+        || window.navigator.standalone === true;
+      if (standalone) return; /* installed app: no hint, no header button */
+
+      var ua = window.navigator.userAgent || '';
+      var isIOS = /iPhone|iPad|iPod/.test(ua)
+        || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+      if (!isIOS && steps) {
+        steps.innerHTML =
+          '<li>On your <strong>iPhone</strong>: open this page in <strong>Safari</strong>, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>' +
+          '<li>On <strong>Android / Chromebook / laptop</strong>: use the browser menu or address-bar install icon, then <strong>Install opsOg</strong>.</li>';
+      }
+
+      var dismissed = false;
+      try { dismissed = window.localStorage.getItem('opsogInstallHintDismissed') === '1'; } catch (e) { /* private mode: show each visit */ }
+
+      function showHint() { hint.hidden = false; }
+      function hideHint() { hint.hidden = true; }
+
+      if (!dismissed) showHint();
+      if (showBtn) {
+        showBtn.hidden = false;
+        showBtn.addEventListener('click', function () {
+          showHint();
+          hint.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', function () {
+          hideHint();
+          try { window.localStorage.setItem('opsogInstallHintDismissed', '1'); } catch (e) { /* ignore */ }
+        });
+      }
+
+      /* Chrome / Edge / Android offer a real one-tap install prompt. */
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        deferredPrompt = event;
+        if (installBtn) installBtn.hidden = false;
+        showHint();
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', function () {
+          if (!deferredPrompt) return;
+          /* BeforeInstallPromptEvent install sheet (not a JS dialog) */
+          var showInstallSheet = deferredPrompt.prompt.bind(deferredPrompt);
+          showInstallSheet();
+          deferredPrompt.userChoice.then(function (choice) {
+            if (choice && choice.outcome === 'accepted') hideHint();
+            deferredPrompt = null;
+            installBtn.hidden = true;
+          });
+        });
+      }
+      window.addEventListener('appinstalled', function () {
+        hideHint();
+        if (showBtn) showBtn.hidden = true;
+      });
+    })();
   </script>
 </body>
 </html>
